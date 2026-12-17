@@ -16,6 +16,7 @@ const REV_TR={
  'Revisión de contenido':'内容の校閲','No hay avisos pendientes.':'未対応の報告はありません。','Propuesta: ':'提案：','Nota (opcional)':'メモ（任意）','Corregido':'修正済み','Está bien':'問題なし',
  'Expresión':'表現','Partícula':'助詞','Verbo':'動詞','Adjetivo':'形容詞','Sustantivo':'名詞','Adverbio':'副詞','Conjunción':'接続','Construcción':'構文','Auxiliar':'助動詞','Forma verbal':'動詞の形','Cuantificador':'数量',
  'Neutro':'普通','Formal':'丁寧・改まった','Informal':'くだけた','Coloquial':'口語','Escrito':'書き言葉','Honorífico':'尊敬','Humilde':'謙譲','Neutro / formal':'普通／丁寧','Informal / coloquial':'くだけた／口語',
+ 'Ya avisado':'報告済み','Avisado':'報告済み','Corregido':'修正済み','Pendiente de revisar':'対応待ち','Sin cambios':'変更なし','Ya avisaste de este contenido:':'この項目はすでに報告されています：','Respuesta: ':'対応：','Puedes enviar otro aviso si es algo distinto.':'別の問題であれば、もう一度報告できます。','Mis avisos':'私の報告','pendientes':'対応待ち','corregidos':'修正済み','sin cambios':'変更なし','Con kanji (se aprende más adelante): ':'漢字表記（後のレベルで学習）：','Todavía no has enviado avisos.':'まだ報告はありません。',
  'Abrir la revisión por niveles':'レベル別の校閲を開く','Copiar informe':'報告をコピー','Actualizar':'更新','Aviso':'報告',
 };
 function revLang(){ try{ const v=localStorage.getItem('dojo.revLang'); if(v) return v; }catch(e){} return (CAN_REVIEW&&!IS_ADMIN)?'ja':'es'; }
@@ -23,6 +24,18 @@ function setRevLang(l){ try{ localStorage.setItem('dojo.revLang',l); }catch(e){}
 function tr(s,vars){ let t=(revLang()==='ja'&&REV_TR[s])||s; if(vars) for(const [k,v] of Object.entries(vars)) t=t.replace('{'+k+'}',v); return t; }
 
 try{ REVIEWED=JSON.parse(localStorage.getItem('dojo.reviewed')||'{}')||{}; }catch(e){ REVIEWED={}; }
+// Avisos ya enviados (los propios; quien revisa ve todos): para no repetir y ver qué se ha corregido
+let REPORTS=[]; try{ REPORTS=JSON.parse(localStorage.getItem('dojo.myreports')||'[]')||[]; }catch(e){ REPORTS=[]; }
+const saveReportsLocal=()=>{ try{ localStorage.setItem('dojo.myreports',JSON.stringify(REPORTS)); }catch(e){} };
+const reportsOf=key=>REPORTS.filter(r=>r.key===key);
+async function pullReports(){ if(!sb||!USER) return; try{ const r=await sb.from('content_reports').select('id,key,label,comment,suggestion,status,note,created_at,reporter').order('created_at'); if(r.error) throw r.error; REPORTS=r.data||[]; saveReportsLocal(); }catch(e){} }
+const statusLabel=st=>st==='fixed'?tr('Corregido'):st==='ok'?tr('Sin cambios'):tr('Pendiente de revisar');
+function reportItemView(r){ return h('div',{class:'stack',style:'gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'}, h('div',{class:'row between small'}, h('span',{class:'jp',style:'font-weight:600'},r.label||r.key), h('span',{class:'badge '+(r.status==='open'?'warnish':'soft')},statusLabel(r.status))), h('div',{class:'small jp',style:'white-space:pre-wrap'},r.comment), r.note?h('div',{class:'small',style:'white-space:pre-wrap'},h('b',{},tr('Respuesta: ')),r.note):null); }
+function myReportsPanel(){
+  const mine=REPORTS.filter(r=>!USER||!r.reporter||r.reporter===USER.id); const n=st=>mine.filter(r=>r.status===st).length;
+  const body=h('div',{class:'stack',style:'gap:6px'}, mine.length?[...mine].reverse().map(reportItemView):h('div',{class:'small muted'},tr('Todavía no has enviado avisos.')));
+  return h('details',{class:'gs-more'}, h('summary',{},`${tr('Mis avisos')} · ${n('open')} ${tr('pendientes')} · ${n('fixed')} ${tr('corregidos')} · ${n('ok')} ${tr('sin cambios')}`), body);
+}
 const saveReviewedLocal=()=>{ try{ localStorage.setItem('dojo.reviewed',JSON.stringify(REVIEWED)); }catch(e){} };
 const reportQueue=()=>{ try{ return JSON.parse(localStorage.getItem('dojo.reports')||'[]'); }catch(e){ return []; } };
 const setReportQueue=q=>{ try{ localStorage.setItem('dojo.reports',JSON.stringify(q)); }catch(e){} };
@@ -35,7 +48,7 @@ async function pullReviewed(){
   if(!sb||!USER) return;
   try{ const r=await sb.rpc('is_reviewer'); CAN_REVIEW=!r.error&&!!r.data; }catch(e){ CAN_REVIEW=false; }
   try{ const r=await sb.from('content_reviewed').select('key'); if(r.error) throw r.error; REVIEWED={}; for(const x of r.data||[]) REVIEWED[x.key]=1; saveReviewedLocal(); }catch(e){}
-  flushReports();
+  await flushReports(); pullReports();
 }
 async function setReviewed(key,on){
   if(on) REVIEWED[key]=1; else delete REVIEWED[key]; saveReviewedLocal();
@@ -56,11 +69,13 @@ function reportDialog(key,label){
     const row={key,label:label||null,comment,suggestion:sug.value.trim()||null};
     let ok=false; if(sb&&USER){ try{ const r=await sb.from('content_reports').insert({...row,reporter_email:USER.email||null}); if(r.error) throw r.error; ok=true; }catch(e){} }
     if(!ok){ const q=reportQueue(); q.push(row); setReportQueue(q); }
+    REPORTS.push({...row,status:'open',created_at:new Date().toISOString(),reporter:USER&&USER.id}); saveReportsLocal();
     close(); toast(ok?tr('Gracias: aviso enviado'):tr('Guardado; se enviará cuando haya conexión'));
   }},tr('Enviar'));
-  close=overlay([h('h3',{},tr('Señalar un error')), h('div',{class:'small muted jp'},label||key), com, sug, h('div',{class:'row'}, h('button',{class:'btn',onclick:()=>close()},tr('Cancelar')), h('span',{class:'sp'}), send)]);
+  const prev=reportsOf(key);
+  close=overlay([h('h3',{},tr('Señalar un error')), h('div',{class:'small muted jp'},label||key), prev.length?h('div',{class:'stack',style:'gap:6px'}, h('div',{class:'small',style:'font-weight:600'},tr('Ya avisaste de este contenido:')), ...prev.map(reportItemView), h('div',{class:'small muted'},tr('Puedes enviar otro aviso si es algo distinto.'))):null, com, sug, h('div',{class:'row'}, h('button',{class:'btn',onclick:()=>close()},tr('Cancelar')), h('span',{class:'sp'}), send)]);
 }
-const reportBtn=(key,label)=>h('button',{class:'btn sm ghost',title:'Avisar de un error en este contenido',onclick:e=>{ e.stopPropagation(); reportDialog(key,label); }},CAN_REVIEW?tr('Proponer corrección'):tr('Señalar error'));
+const reportBtn=(key,label)=>{ const prev=reportsOf(key), open=prev.some(r=>r.status==='open'); return h('button',{class:'btn sm ghost',title:'Avisar de un error en este contenido',onclick:e=>{ e.stopPropagation(); reportDialog(key,label); }},CAN_REVIEW?tr('Proponer corrección'):tr('Señalar error'), prev.length?h('span',{class:'badge '+(open?'warnish':'soft'),style:'margin-left:6px'},open?tr('Avisado'):statusLabel(prev[prev.length-1].status)):null); };
 // Botones de revisión para una ficha: aviso para todos; marcar como revisado solo para revisores
 const reviewInline=(key,label)=>reviewRow(key,label,true);
 function reviewRow(key,label,inline,onChange){

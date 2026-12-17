@@ -6,7 +6,7 @@ function revRows(cat){
   const tier=lv=>tierOf(lv||1).n;
   if (cat==='g'||cat==='v'||cat==='k')
     return [...ITEMS.values()].filter(i=>i.kind===cat&&i.lv>=1&&i.lv<=53).map(it=>({key:keyOf(it),it,tier:tier(it.lv),lv:it.lv,
-      label: cat==='g'?it.t:cat==='v'?it.w+rdLabel(it):it.k,
+      label: cat==='g'?it.t:cat==='v'?it.w+rdLabel(it)+(it.kj?' ／ '+it.kj:''):it.k,
       sub: cat==='g'?(it.s||''):(it.m||[]).join(', ')}));
   if (cat==='r') return READINGS.filter(r=>!r.user).map(r=>({key:'r|'+r.id,rd:r,tier:tier(r.lv),lv:r.lv,label:r.title,sub:r.sub||''}));
   if (cat==='m') return (typeof MOCK_Q!=='undefined'?MOCK_Q:[]).map(it=>({key:'q|'+it.id,mq:it,tier:it.lv,lv:it.lv,label:'['+it.t+'] '+String(it.s||it.w||it.j||(it.lines&&it.lines[0].j)||(it.p&&plainJp(it.p).slice(0,40))||(it.parts&&it.parts.join(''))||'').replace(/[【】]/g,'').slice(0,44),sub:''}));
@@ -32,7 +32,7 @@ function revBody(row,onChange){
   const box=h('div',{class:'stack',style:'padding:6px 2px 2px'});
   if (row.mq){ box.append(mockReviewBody(row.mq),reviewRow(row.key,row.label,true,onChange)); return box; }
   if (row.it&&row.it.kind==='g'){ box.append(grammarSheet(row.it)); return box; }
-  if (row.it&&row.it.kind==='v'){ const it=row.it; box.append(h('div',{class:'jp',style:'font-size:1.3rem'},it.w,' ',h('span',{class:'muted'},rdLabel(it)),' ',spkBtn(it.w,it.r)), h('div',{},it.m.join(', ')), it.p?h('div',{class:'small muted'},posLabel(it.p)):null, it.ex?h('div',{class:'gs-ex'},h('div',{class:'t'},h('div',{class:'j',lang:'ja'},it.ex),h('div',{class:'es'},it.es||'')),spkBtn(it.ex)):null); }
+  if (row.it&&row.it.kind==='v'){ const it=row.it; box.append(h('div',{class:'jp',style:'font-size:1.3rem'},it.w,' ',h('span',{class:'muted'},rdLabel(it)),' ',spkBtn(it.w,it.r)), h('div',{},it.m.join(', ')), it.kj?h('div',{class:'small'},h('span',{class:'muted'},tr('Con kanji (se aprende más adelante): ')),h('span',{class:'jp',style:'font-size:1.1rem'},it.kj)):null, it.p?h('div',{class:'small muted'},posLabel(it.p)):null, it.ex?h('div',{class:'gs-ex'},h('div',{class:'t'},h('div',{class:'j',lang:'ja'},it.ex),h('div',{class:'es'},it.es||'')),spkBtn(it.ex)):null); }
   else if (row.it&&row.it.kind==='k'){ const it=row.it; box.append(h('div',{class:'big-jp',style:'font-size:2.4rem'},it.k), h('div',{},it.m.join(', ')), h('div',{class:'small jp'},'On: '+((it.on||[]).join('・')||'—')+' · Kun: '+((it.kun||[]).join('・')||'—')), it.mn?h('div',{class:'small'},it.mn):null); }
   else if (row.rd){ const r=row.rd; box.append(h('div',{class:'jp',style:'line-height:1.9;white-space:pre-wrap'},plainJp(r.t)), r.es?h('div',{class:'small muted',style:'white-space:pre-wrap'},r.es):null, (r.q||[]).length?h('details',{class:'gs-more'},h('summary',{},tr('Preguntas ({n})',{n:r.q.length})),...r.q.map(q=>h('div',{class:'small',style:'margin-top:6px'},h('div',{class:'jp'},q.q),h('div',{class:'muted'},q.o.map((o,i)=>(i===q.a?'✓ ':'· ')+o).join('  ')))) ):null); }
   else if (row.sent){ box.append(h('div',{class:'jp',style:'font-size:1.15rem;line-height:1.7'},row.sent.j,' ',spkBtn(row.sent.j)), h('div',{class:'muted'},row.sent.es)); }
@@ -58,7 +58,7 @@ function renderRevision(){
   const pend=h('label',{class:'row small',style:'align-items:center;gap:6px'}, h('input',{type:'checkbox',checked:REV.pending,onchange:e=>{ REV.pending=e.target.checked; REV.shown=40; drawList(); }}),tr('Solo pendientes'));
   const q=h('input',{type:'search',placeholder:tr('Buscar…'),value:REV.q,style:'flex:1;min-width:120px',oninput:e=>{ REV.q=e.target.value; REV.shown=40; drawList(); }});
   const counter=h('div',{class:'small muted'});
-  head.append(h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, h('div',{class:'row',style:'gap:10px;align-items:center'},tierSel,pend,q), counter);
+  head.append(myReportsPanel(),h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, h('div',{class:'row',style:'gap:10px;align-items:center'},tierSel,pend,q), counter);
   let rows=[];
   function drawList(){
     const norm=s=>String(s||'').toLowerCase(); const qq=norm(REV.q);
@@ -69,7 +69,8 @@ function renderRevision(){
     vis.slice(0,REV.shown).forEach(r=>{
       const badge=h('span',{class:'badge '+(REVIEWED[r.key]?'ok':'soft')},REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'));
       const onChange=()=>{ badge.className='badge '+(REVIEWED[r.key]?'ok':'soft'); badge.textContent=REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'); };
-      const det=h('details',{class:'sec'}, h('summary',{style:'gap:8px'}, h('span',{class:'jp',style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'},r.label), badge));
+      const rep=reportsOf(r.key); const repB=rep.length?h('span',{class:'badge '+(rep.some(x=>x.status==='open')?'warnish':'soft'),title:tr('Ya avisado')},rep.some(x=>x.status==='open')?tr('Avisado'):statusLabel(rep[rep.length-1].status)):null;
+      const det=h('details',{class:'sec'}, h('summary',{style:'gap:8px'}, h('span',{class:'jp',style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'},r.label), repB, badge));
       let built=false; det.addEventListener('toggle',()=>{ if(det.open&&!built){ built=true; det.append(revBody(r,onChange)); } });
       list.append(det);
     });
