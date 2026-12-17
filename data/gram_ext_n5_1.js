@@ -2254,9 +2254,10 @@ Object.assign(GRAM_EXT,{
 "about": [
 "En japonés, cuando cuentas objetos, personas o animales, se usa un número seguido de un contador que depende del tipo de cosa. Los más básicos son: つ (cosas en general: ひとつ, ふたつ, みっつ... hasta とお = 10), 人 (personas: 一人 ひとり, 二人 ふたり, 三人 さんにん), 枚 (cosas planas: papel, sellos, camisetas), 本 (cosas largas y finas: lápices, botellas, paraguas) y 匹 (animales pequeños).",
 "La cantidad va detrás del objeto y su partícula, justo antes del verbo, y sin partícula propia: りんごを三つ買いました.",
-"Hay cambios de sonido: 一本 いっぽん, 三本 さんぼん, 六本 ろっぽん, 八本 はっぽん, 一匹 いっぴき, 三匹 さんびき, 六匹 ろっぴき."
+"Hay cambios de sonido: 一本 いっぽん, 三本 さんぼん, 六本 ろっぽん, 八本 はっぽん, 一匹 いっぴき, 三匹 さんびき, 六匹 ろっぴき.",
+"Las cantidades de tiempo (三時間, 二日, 一週間…) también pueden ir al principio de la frase: 三時間、日本語を勉強しました (estuve estudiando japonés tres horas)."
 ],
-"ojo": "El número va después del objeto, no antes como en español: 卵を六つ買いました (compré seis huevos). Y no se añade ninguna partícula entre el objeto y el contador."
+"ojo": "El número va después del objeto, no antes como en español: 卵を六つ買いました (compré seis huevos). Y no se añade ninguna partícula entre el objeto y el contador. Excepción: las cantidades de tiempo pueden ir también al principio de la frase (三時間、待ちました)."
 },
 "ni-naru": {
 "m": [
@@ -2451,6 +2452,10 @@ Object.assign(GRAM_EXT,{
 {
 "j": "彼女は忙しいと言いました。",
 "s": "Ella dijo que estaba ocupada."
+},
+{
+"j": "うちにはポチという犬がいます。",
+"s": "En casa tenemos un perro que se llama Pochi."
 }
 ],
 "r": [
@@ -2478,7 +2483,8 @@ Object.assign(GRAM_EXT,{
 "about": [
 "〜と言う sirve para decir lo que alguien dijo o dice. Hay dos modos. La cita directa pone las palabras exactas entre 「」 y después と言う: 先生は「静かにしてください」と言いました. La cita indirecta usa la forma informal de la frase y と言う: 母は早く帰ると言っていました (mi madre dijo que volvería pronto).",
 "En la cita indirecta, el tiempo del verbo interior sigue la forma del hablante original: 行く, 行った, 行かない. Se usa 〜と言いました para decir que alguien lo dijo en un momento concreto del pasado y 〜と言っていました para algo que alguien dijo y es el recuerdo o el mensaje que transmites.",
-"Con 〜と言っています se informa de lo que alguien dice ahora."
+"Con 〜と言っています se informa de lo que alguien dice ahora.",
+"〜という + nombre sirve para decir cómo se llama algo o alguien: ポチという犬 (un perro que se llama Pochi), 「さくら」という店 (una tienda que se llama Sakura)."
 ],
 "ojo": "Después de la cita siempre va と. No se puede olvidar: 「ありがとう」言いました es incorrecto. Y dentro de la cita indirecta la frase va en forma informal, aunque tú hables con cortesía."
 },
@@ -2731,6 +2737,10 @@ Object.assign(GRAM_EXT,{
 {
 "j": "誰と話していますか。",
 "s": "¿Con quién estás hablando?"
+},
+{
+"j": "ハンバーグはごはんと食べます。",
+"s": "La hamburguesa me la como con arroz."
 }
 ],
 "r": [
@@ -2756,9 +2766,9 @@ Object.assign(GRAM_EXT,{
 "cat": "Partícula",
 "reg": "Neutro",
 "about": [
-"と marca a la persona con la que haces una acción: «con». Se pone detrás del nombre de la persona: 友だちと映画を見ました (vi una película con un amigo). Solo se usa con personas (o animales), y la acción se hace juntos. Si no vas acompañado, se dice 一人で.",
+"と marca a la persona con la que haces una acción: «con». Se pone detrás del nombre de la persona: 友だちと映画を見ました (vi una película con un amigo). Se usa sobre todo con personas (o animales) con las que haces algo juntos, pero también con cosas que van juntas: ハンバーグはごはんと食べます (la hamburguesa me la como con arroz). Si no vas acompañado, se dice 一人で.",
 "También se usa con verbos que necesitan dos partes, como 会う, 結婚する, 話す, 相談する, けんかする: 先生と話す (hablo con el profesor), 彼女と結婚する (me caso con ella).",
-"Se pregunta con だれと: 誰と行きますか. Y con 一緒に se refuerza: 友だちと一緒に行く. Se puede combinar con la partícula de contraste: 友だちとは (con mi amigo sí)."
+"Se pregunta con だれと para personas (誰と行きますか) y con 何と para cosas (何と食べますか). Y con 一緒に se refuerza: 友だちと一緒に行く. Se puede combinar con la partícula de contraste: 友だちとは (con mi amigo sí)."
 ],
 "ojo": "と es «con una persona»; で es «con un instrumento o medio»: 友だちと行く (voy con un amigo), 車で行く (voy en coche). No las cambies."
 },
@@ -3144,7 +3154,7 @@ Object.assign(GRAM_EXT,{
 "about": [
 "まだ y もう son adverbios de tiempo con significados casi opuestos. もう significa «ya» con una acción terminada: もう食べました (ya he comido). Se usa en preguntas: もう昼ご飯を食べましたか (¿ya has almorzado?). También significa «ya no» con el negativo (もう食べません, ya no como) y «otro más» con cantidades (もう一杯, otra copa más).",
 "まだ significa «todavía» con un estado que continúa (まだ九時です, todavía son las nueve) y «todavía no» con 〜ていません (まだ食べていません).",
-"La respuesta a もう〜ましたか es はい、もう〜ました o いいえ、まだです."
+"La respuesta a もう〜ましたか es はい、もう〜ました o いいえ、まだです. También se puede responder con la forma て: いいえ、まだ食べていません."
 ],
 "ojo": "Para decir «todavía no he hecho algo» se usa まだ + 〜ていません, no 〜ませんでした. Y para negar la pregunta con もう no se dice いいえ、もう…: se responde いいえ、まだです."
 },

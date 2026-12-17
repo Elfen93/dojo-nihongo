@@ -47,8 +47,8 @@ function buildPrompt(it, facet){
   if (facet==='km'){ p.kind='k'; p.main=it.k; p.ask='Significado'; p.input='es'; p.check=a=>matchEs(a,[...it.m,...meaningAlts(it)]); p.correct=it.m.join(', '); }
   else if (facet==='kr'){ p.kind='k'; p.main=it.k; p.ask='Lectura (cualquiera)'; p.input='kana'; const acc=kanjiReadings(it); p.check=a=>matchKana(a,acc); p.correct=acc.join('・'); }
   else if (facet==='vm'){ p.kind='v'; p.main=it.w; p.ask='Significado'; p.input='es'; p.check=a=>matchEs(a,[...it.m,...meaningAlts(it)]); p.correct=it.m.join(', '); }
-  else if (facet==='vr'){ p.kind='v'; p.main=it.w; p.ask='Lectura'; p.input='kana'; p.check=a=>matchKana(a,[it.r]); p.correct=it.r; }
-  else if (facet==='vp'){ p.kind='p'; p.mainEs=it.m.join(', '); p.sub=it.p?posLabel(it.p):''; p.ask='Escribe la palabra en japonés'; p.input='kana'; p.check=a=>matchKana(a,[it.r]); p.synonym=a=>vocabSynonym(it,a)||customAlt(it,a); p.hint=(typeof VOCAB_HINT!=='undefined'&&VOCAB_HINT[it.w])||''; p.correct=it.r+(hasKanji(it.w)?'（'+it.w+'）':''); if (hasKanji(it.w)) { p.pick={correct:it.w, options:shuffle([it.w,...kanjiDistractors(it)])}; } }
+  else if (facet==='vr'){ p.kind='v'; p.main=it.w; p.ask='Lectura'; p.input='kana'; p.check=a=>matchKana(a,[it.r,...(it.ra||[])]); p.correct=[it.r,...(it.ra||[])].join('・'); }
+  else if (facet==='vp'){ p.kind='p'; p.mainEs=it.m.join(', '); p.sub=it.p?posLabel(it.p):''; p.ask='Escribe la palabra en japonés'; p.input='kana'; p.check=a=>matchKana(a,[it.r,...(it.ra||[])]); p.synonym=a=>vocabSynonym(it,a)||customAlt(it,a); p.hint=(typeof VOCAB_HINT!=='undefined'&&VOCAB_HINT[it.w])||''; p.correct=it.r+(hasKanji(it.w)?'（'+it.w+'）':''); if (hasKanji(it.w)) { p.pick={correct:it.w, options:shuffle([it.w,...kanjiDistractors(it)])}; } }
   else if (facet==='gc'){ p.kind='g'; const ex = it._ex || rnd(it.ex); const c=parseCloze(ex.j); p.cloze=c; p.ex=ex; p.ask='Completa'; p.input='kana'; const acc=uniq([...c.answers, ...(ex.k?[ex.k]:[]), ...(typeof CLOZE_KANA!=='undefined'&&CLOZE_KANA[c.answers[0]]?[CLOZE_KANA[c.answers[0]]]:[])]); const alt=acc.flatMap(regVariants); const hit=(list,a)=>{ const t=toKana(a,true); return list.some(x=>normKana(x)===normKana(t)) || list.some(x=>x===a.trim()); }; p.check=a=>hit(acc,a); p.viaReg=a=>!hit(acc,a)&&hit(alt,a); const finalPred=/^[。！？!?]?$/.test((c.post||'').trim()); const polite=isPoliteAns(c.answers[0]); const plainPred=/(ない|なかった|ている|ていた|だった|だろう|だ|た|る|う|ず)$/.test(c.answers[0]);
     if (alt.length||(finalPred&&(polite||plainPred))){ const rec=S.items[keyOf(it)]; if(!rec||rec.s<5) p.reg=polite?'Registro: cortés':'Registro: casual'; p.regPolite=polite; } p.correct=c.answers[0]; }
   return p;
@@ -327,7 +327,7 @@ function itemDetails(it, p){
     if (it.mn) add('Mnemotecnia', it.mn);
     const vs=vocabWithKanji(it.k).slice(0,3); if(vs.length) add('Palabras', h('span',{class:'jp'}, vs.map(v=>v.w+'（'+v.r+'）').join('、')));
   } else if (it.kind==='v'){
-    add('Palabra', h('span',{class:'jp'}, it.w, ' ', h('span',{class:'muted'},'（'+it.r+'）'), ' ', spkBtn(it.w,it.r)));
+    add('Palabra', h('span',{class:'jp'}, it.w, ' ', h('span',{class:'muted'},rdLabel(it)), ' ', spkBtn(it.w,it.r)));
     add('Significado', it.m.join(', ')); if (it.p) add('Tipo', posLabel(it.p)); if (it.kj) add('Con kanji', h('span',{class:'jp'},...furiText(it.kj)));
     if (it.ex) add('Ejemplo', h('div',{}, h('div',{class:'jp'}, ...furiText(it.ex), ' ', spkBtn(it.ex)), h('div',{class:'small muted'}, it.es||'')));
     const kinfo=[...it.w].filter(hasKanji).map(ch=>KANJI_META[ch]).filter(Boolean); if(kinfo.length) add('Kanji', h('span',{class:'jp'}, kinfo.map(k=>k.k+' = '+k.m[0]).join(' · ')));

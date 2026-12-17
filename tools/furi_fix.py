@@ -36,22 +36,32 @@ def fix(text,f):
         elif sf=='下' and rd=='もと': rd='した'
         elif sf=='明日' and rd=='あす': rd='あした'
         elif sf=='一昨日': rd='おととい'
+        elif sf=='枚' and rd!='まい': rd='まい'
+        elif sf=='何' and rd=='なに' and after[:1] in ('と','で','の','か','だ','で','人','時','回','歳','階','曜','月','日','本','枚'): rd='なん' if after[:1]!='の' else rd
+        elif sf=='来' and rd in ('き','く') and re.match(r'(ない|なかっ|なく|られ|よう|させ)',after): rd='こ'
+        elif sf in DIG and after.startswith('つ') and sf!='十': rd={'一':'ひと','二':'ふた','三':'みっ','四':'よっ','五':'いつ','六':'むっ','七':'なな','八':'やっ','九':'ここの'}[sf]
+        elif len(sf)>=2 and sf!='十分' and sf[0] in DIG and sf[1] in '週回冊個杯匹本分階歳' and ctr(sf[0],sf[1]) and rd.startswith(DIG[sf[0]]):
+            a2,b2=ctr(sf[0],sf[1]); base={'週':'しゅう','回':'かい','冊':'さつ','個':'こ','杯':'はい','匹':'ひき','本':'ほん','分':'ふん','階':'かい','歳':'さい'}[sf[1]]
+            rest=rd[len(DIG[sf[0]]):]
+            if rest.startswith(base) or rest[:1] in ('ぶ','ぼ','ぷ','ぽ','び','ぴ','ば','ぱ','が'): rd=a2+b2+rest[len(b2):] if rest.startswith(b2) else a2+b2+rest[len(base):]
         elif sf=='二日' and rd!='ふつか': rd='ふつか'
         elif sf=='十日' and rd!='とおか': rd='とおか'
         elif sf.endswith('曜日') and rd.endswith('ようひ'): rd=rd[:-1]+'び'
         elif sf=='中' and rd=='ちゅう' and text[:at].endswith(('一日','一年','世界')): rd='じゅう'
-        elif sf=='何' and rd=='なん' and after[:1] in ('を','が','も','に','へ','と'): rd='なに'
+        elif sf=='何' and rd=='なん' and after[:1] in ('を','が','も','に','へ'): rd='なに'
         elif sf=='降' and rd=='お' and after.startswith('り') and re.search(r'(雨|雪)',text[:at]): rd='ふ'
         elif len(sf)>1 and all(c in DIG for c in sf) and at>=0 and i+1<len(pairs) and after.startswith(pairs[i+1][0]) and pairs[i+1][0] in '歳冊回個杯匹本分階' and sf[-1] in SOKU and rd.endswith(DIG[sf[-1]]):
             nx=pairs[i+1][0]; a2,b2=ctr(sf[-1],nx); rd=rd[:-len(DIG[sf[-1]])]+a2; out.append(sf+'|'+rd); pos=at+len(sf); i+=1
             at2=text.find(nx,pos); out.append(nx+'|'+b2); pos=at2+len(nx); i+=1; continue
         elif len(sf)==2 and sf[0] in DIG and sf[1] in CTRS and ctr(sf[0],sf[1]):
             a,b=ctr(sf[0],sf[1]); rd=a+b
-            if sf=='十分' and not re.match(r'(ぐらい|くらい|ほど|後|前|間|かかり|かかる|で|も|です|だ|しか|まえ|ご)',after) and not re.search(r'(時|から|まで)$',text[:at]): rd=pairs[i][1]  # 十分 = suficiente
+            if sf=='十分' and not re.match(r'(ぐらい|くらい|ほど|後|前|間|かか|まえ|ご|待|おき|ごと|以内|以上|遅|早|歩|走)',after) and not re.search(r'(時|から|まで)$',text[:at]): rd=pairs[i][1]  # 十分 = suficiente
         elif sf in DIG and at>=0:
             nxt=pairs[i+1] if i+1<len(pairs) else None
             if after.startswith('ページ'):
                 a,_=ctr(sf,'ページ'); rd=a
+            elif nxt and after.startswith(nxt[0]) and len(nxt[0])>1 and nxt[0][0] in '週回冊個歳' and ctr(sf,nxt[0][0]):
+                rd=ctr(sf,nxt[0][0])[0]
             elif nxt and after.startswith(nxt[0]) and nxt[0] in CTRS and ctr(sf,nxt[0]):
                 a,b=ctr(sf,nxt[0]); rd=a; out.append(sf+'|'+rd); pos=at+len(sf); i+=1
                 sf2=nxt[0]; at2=text.find(sf2,pos); out.append(sf2+'|'+b); pos=at2+len(sf2); i+=1; continue

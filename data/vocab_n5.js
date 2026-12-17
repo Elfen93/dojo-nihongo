@@ -107,7 +107,7 @@ const VOCAB_N5 = [
 {w:"買い物",r:"かいもの",m:["compras"],lv:2,p:"n",ex:"買い物に行きましょう。",es:"Vamos de compras."},
 {w:"休む",r:"やすむ",m:["descansar","faltar"],lv:2,p:"v5",ex:"今日は会社を休みます。",es:"Hoy falto al trabajo."},
 {w:"休み",r:"やすみ",m:["descanso","vacaciones","día libre"],lv:2,p:"n",ex:"夏休みは何をしますか。",es:"¿Qué harás en las vacaciones de verano?"},
-{w:"何",r:"なに",m:["qué"],lv:2,p:"n",ex:"これは何ですか。",es:"¿Qué es esto?"},
+{w:"何",r:"なに",ra:["なん"],m:["qué"],lv:2,p:"n",ex:"これは何ですか。",es:"¿Qué es esto?"},
 {w:"何時",r:"なんじ",m:["qué hora"],lv:2,p:"n",ex:"今、何時ですか。",es:"¿Qué hora es?"},
 {w:"天気",r:"てんき",m:["tiempo (clima)"],lv:2,p:"n",ex:"今日はいい天気ですね。",es:"Hoy hace buen tiempo, ¿eh?"},
 {w:"元気",r:"げんき",m:["sano","animado","con energía"],lv:2,p:"adj-na",ex:"お元気ですか。",es:"¿Cómo estás?"},
