@@ -16,7 +16,7 @@ const REV_TR={
  'Revisión de contenido':'内容の校閲','No hay avisos pendientes.':'未対応の報告はありません。','Propuesta: ':'提案：','Nota (opcional)':'メモ（任意）','Corregido':'修正済み','Está bien':'問題なし',
  'Expresión':'表現','Partícula':'助詞','Verbo':'動詞','Adjetivo':'形容詞','Sustantivo':'名詞','Adverbio':'副詞','Conjunción':'接続','Construcción':'構文','Auxiliar':'助動詞','Forma verbal':'動詞の形','Cuantificador':'数量',
  'Neutro':'普通','Formal':'丁寧・改まった','Informal':'くだけた','Coloquial':'口語','Escrito':'書き言葉','Honorífico':'尊敬','Humilde':'謙譲','Neutro / formal':'普通／丁寧','Informal / coloquial':'くだけた／口語',
- 'Ya avisado':'報告済み','Avisado':'報告済み','Corregido':'修正済み','Pendiente de revisar':'対応待ち','Sin cambios':'変更なし','Ya avisaste de este contenido:':'この項目はすでに報告されています：','Respuesta: ':'対応：','Puedes enviar otro aviso si es algo distinto.':'別の問題であれば、もう一度報告できます。','Mis avisos':'私の報告','pendientes':'対応待ち','corregidos':'修正済み','sin cambios':'変更なし','Con kanji (se aprende más adelante): ':'漢字表記（後のレベルで学習）：','Todavía no has enviado avisos.':'まだ報告はありません。',
+ 'No se pudo guardar la revisión':'確認済みを保存できませんでした','Ya avisado':'報告済み','Avisado':'報告済み','Corregido':'修正済み','Pendiente de revisar':'対応待ち','Sin cambios':'変更なし','Ya avisaste de este contenido:':'この項目はすでに報告されています：','Respuesta: ':'対応：','Puedes enviar otro aviso si es algo distinto.':'別の問題であれば、もう一度報告できます。','Mis avisos':'私の報告','pendientes':'対応待ち','corregidos':'修正済み','sin cambios':'変更なし','Con kanji (se aprende más adelante): ':'漢字表記（後のレベルで学習）：','Todavía no has enviado avisos.':'まだ報告はありません。',
  'Abrir la revisión por niveles':'レベル別の校閲を開く','Copiar informe':'報告をコピー','Actualizar':'更新','Aviso':'報告',
 };
 function revLang(){ try{ const v=localStorage.getItem('dojo.revLang'); if(v) return v; }catch(e){} return (CAN_REVIEW&&!IS_ADMIN)?'ja':'es'; }
@@ -53,7 +53,7 @@ async function pullReviewed(){
 async function setReviewed(key,on){
   if(on) REVIEWED[key]=1; else delete REVIEWED[key]; saveReviewedLocal();
   if(!sb||!USER) return;
-  try{ const r=on?await sb.from('content_reviewed').upsert({key,reviewer_email:USER.email||null}):await sb.from('content_reviewed').delete().eq('key',key); if(r.error) throw r.error; }catch(e){ toast('No se pudo guardar la revisión'); }
+  try{ const r=on?await sb.from('content_reviewed').upsert({key,reviewer_email:USER.email||null},{onConflict:'key',ignoreDuplicates:true}):await sb.from('content_reviewed').delete().eq('key',key); if(r.error) throw r.error; }catch(e){ console.warn('revisado',e); toast(tr('No se pudo guardar la revisión')+(e&&e.message?' ('+e.message+')':'')); }
 }
 function overlay(content){
   const veil=h('div',{style:'position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.3)',onclick:()=>close()});
@@ -82,7 +82,7 @@ function reviewRow(key,label,inline,onChange){
   const row=h('div',{class:'row small',style:'justify-content:center;align-items:center'+(inline?'':';margin-top:8px')});
   const draw=()=>{ row.innerHTML=''; if(REVIEWED[key]) row.append(h('span',{class:'badge soft',title:'Revisado por una persona nativa'},tr('Revisado ✓')));
     row.append(reportBtn(key,label));
-    if(CAN_REVIEW) row.append(h('button',{class:'btn sm ghost',onclick:async()=>{ await setReviewed(key,!REVIEWED[key]); draw(); if(onChange) onChange(); }},REVIEWED[key]?tr('Quitar revisado'):tr('Marcar revisado'))); };
+    if(CAN_REVIEW) row.append(h('button',{class:'btn sm ghost',onclick:async e=>{ const b=e.currentTarget; if(b.disabled) return; b.disabled=true; await setReviewed(key,!REVIEWED[key]); draw(); if(onChange) onChange(); }},REVIEWED[key]?tr('Quitar revisado'):tr('Marcar revisado'))); };
   draw(); return row;
 }
 // Texto de un ítem para el informe de correcciones

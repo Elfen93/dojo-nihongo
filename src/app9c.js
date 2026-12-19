@@ -79,4 +79,6 @@ function renderRevision(){
   }
   function draw(){ rows=revRows(REV.cat); [...catSel.children].forEach((b,i)=>{ b.className='btn sm'+(REV_CATS[i][0]===REV.cat?' primary':' ghost'); }); if(REV.cat==='g') loadExt(); drawList(); }
   draw();
+  // al abrir la revisión, se traen las marcas hechas desde otros dispositivos
+  if (sb&&USER) pullReviewed().then(()=>{ if(head.isConnected){ rows=revRows(REV.cat); drawList(); } });
 }
