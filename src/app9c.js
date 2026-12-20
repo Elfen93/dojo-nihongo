@@ -58,7 +58,7 @@ function renderRevision(){
   const pend=h('label',{class:'row small',style:'align-items:center;gap:6px'}, h('input',{type:'checkbox',checked:REV.pending,onchange:e=>{ REV.pending=e.target.checked; REV.shown=40; drawList(); }}),tr('Solo pendientes'));
   const q=h('input',{type:'search',placeholder:tr('Buscar…'),value:REV.q,style:'flex:1;min-width:120px',oninput:e=>{ REV.q=e.target.value; REV.shown=40; drawList(); }});
   const counter=h('div',{class:'small muted'});
-  head.append(myReportsPanel(),h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, h('div',{class:'row',style:'gap:10px;align-items:center'},tierSel,pend,q), counter);
+  head.append(h('div',{class:'row small muted',style:'align-items:center;gap:8px'}, tr('Versión de la app: ')+APP_BUILD, h('button',{class:'btn sm ghost',onclick:updateApp},tr('Actualizar'))), myReportsPanel(),h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, h('div',{class:'row',style:'gap:10px;align-items:center'},tierSel,pend,q), counter);
   let rows=[];
   function drawList(){
     const norm=s=>String(s||'').toLowerCase(); const qq=norm(REV.q);

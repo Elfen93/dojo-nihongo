@@ -37,6 +37,7 @@ def fix(text,f):
         elif sf=='明日' and rd=='あす': rd='あした'
         elif sf=='一昨日': rd='おととい'
         elif sf=='枚' and rd!='まい': rd='まい'
+        elif at>=0 and all(c in DIG for c in sf) and sf[-1] in SOKU and re.match(r'[カキクケコサシスセソタチツテトパピプペポ]',after) and rd.endswith(DIG[sf[-1]]) and not after.startswith('ページ'): rd=rd[:-len(DIG[sf[-1]])]+SOKU[sf[-1]]
         elif sf=='何' and rd=='なに' and after[:1] in ('と','で','の','か','だ','で','人','時','回','歳','階','曜','月','日','本','枚'): rd='なん' if after[:1]!='の' else rd
         elif sf=='来' and rd in ('き','く') and re.match(r'(ない|なかっ|なく|られ|よう|させ)',after): rd='こ'
         elif sf in DIG and after.startswith('つ') and sf!='十': rd={'一':'ひと','二':'ふた','三':'みっ','四':'よっ','五':'いつ','六':'むっ','七':'なな','八':'やっ','九':'ここの'}[sf]

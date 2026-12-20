@@ -52,8 +52,14 @@ function ttsText(t){
   if(!VOCAB_RD){ VOCAB_RD={}; VOCAB_RS=new Set(); const amb={}; for(const v of (typeof VOCAB_ALL!=='undefined'?VOCAB_ALL:[])){ if(!v||!v.w||!v.r) continue; VOCAB_RS.add(v.r); if(!hasKanji(v.w)) continue; if(VOCAB_RD[v.w]&&VOCAB_RD[v.w]!==v.r) amb[v.w]=1; VOCAB_RD[v.w]=v.r; } for(const k in amb) delete VOCAB_RD[k]; }
   if(VOCAB_RD[t]) return toKata(VOCAB_RD[t]);                 // palabra suelta con kanji
   if(!hasKanji(t)) return VOCAB_RS.has(t)?toKata(t):t;          // palabra suelta en kana (no hay partículas que confundir)
-  if(typeof FURI!=='undefined'&&typeof JP_RUN!=='undefined'){ let out='',last=0; for(const m of t.matchAll(JP_RUN)){ out+=t.slice(last,m.index)+furiKata(m[0]); last=m.index+m[0].length; } out+=t.slice(last); if(!hasKanji(out)) return out; }
+  if(typeof FURI!=='undefined'&&typeof JP_RUN!=='undefined'){ let out='',last=0; for(const m of t.matchAll(JP_RUN)){ out+=t.slice(last,m.index)+furiKata(m[0]); last=m.index+m[0].length; } out+=t.slice(last); if(!hasKanji(out)) return kanaWordsKata(out); }
   return t;
+}
+// Palabras del vocabulario que se escriben en kana (パンや, たんじょうび…): también en katakana, para que la partícula que sigue no se confunda
+let KANA_WORDS_RE=null;
+function kanaWordsKata(t){
+  if(KANA_WORDS_RE===null){ const ws=[...new Set((typeof VOCAB_ALL!=='undefined'?VOCAB_ALL:[]).filter(v=>v&&v.w&&!hasKanji(v.w)&&/[ぁ-ゖ]/.test(v.w)&&[...v.w].length>=3).map(v=>v.w))].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')); KANA_WORDS_RE=ws.length?new RegExp(ws.join('|'),'g'):false; }
+  return KANA_WORDS_RE?t.replace(KANA_WORDS_RE,w=>toKata(w)):t;
 }
 // Sustituye solo los kanji por su lectura en katakana; las partículas y el resto quedan como están
 function furiKata(run){ const f=FURI[run]; if(!f) return run; let cur=0, out=''; for(const [sf,rd] of f.split(';').map(x=>x.split('|'))){ const i=run.indexOf(sf,cur); if(i<0) continue; out+=run.slice(cur,i)+toKata(rd); cur=i+sf.length; } return out+run.slice(cur); }

@@ -340,7 +340,7 @@ VOCAB_N5.push(
 {w:"カメラ",r:"カメラ",m:["cámara"],lv:3,p:"n",ex:"新しいカメラを買いました。",es:"Compré una cámara nueva."},
 {w:"鍵",r:"かぎ",m:["llave"],lv:3,p:"n",ex:"鍵がありません。",es:"No encuentro la llave."},
 {w:"傘",r:"かさ",m:["paraguas"],lv:3,p:"n",ex:"傘を持っていきます。",es:"Llevo el paraguas."},
-{w:"鞄",r:"かばん",m:["bolso", "mochila"],lv:3,p:"n",ex:"鞄の中に本があります。",es:"Hay un libro en la mochila."},
+{w:"鞄",r:"かばん",m:["bolso", "cartera", "maletín"],lv:3,p:"n",ex:"鞄の中に本があります。",es:"Hay un libro en el bolso."},
 {w:"財布",r:"さいふ",m:["cartera"],lv:3,p:"n",ex:"財布を忘れました。",es:"Me olvidé la cartera."},
 {w:"靴",r:"くつ",m:["zapatos"],lv:3,p:"n",ex:"新しい靴を買いました。",es:"Compré zapatos nuevos."},
 {w:"靴下",r:"くつした",m:["calcetines"],lv:3,p:"n",ex:"靴下を履きます。",es:"Me pongo los calcetines."},
@@ -406,5 +406,5 @@ VOCAB_N5.push(
 {w:"だけ",r:"だけ",m:["solo"],lv:3,p:"exp",ex:"水だけ飲みます。",es:"Solo bebo agua."},
 {w:"しか",r:"しか",m:["solo (con negativo)"],lv:3,p:"exp",ex:"千円しかありません。",es:"Solo tengo mil yenes."},
 {w:"ずつ",r:"ずつ",m:["cada uno", "de a"],lv:3,p:"exp",ex:"一人二つずつ取ってください。",es:"Tomen dos cada uno."},
-{w:"ほう",r:"ほう",m:["lado", "opción"],lv:3,p:"n",ex:"こちらのほうが安いです。",es:"Este es más barato."}
+{w:"ほう",r:"ほう",kj:"方",m:["lado", "opción"],lv:3,p:"n",ex:"こちらのほうが安いです。",es:"Este es más barato."}
 );
