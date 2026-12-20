@@ -116,7 +116,8 @@ function finishSession(){
     h('div',{class:'row'},
       wrong.length ? h('button',{class:'btn warn',onclick:()=>startSession('drill',wrong,{facets:s.opts&&s.opts.facets})},'Repetir solo los fallados') : null,
       h('button',{class:'btn primary',onclick:()=>go('hoy')},'Volver a Hoy'),
-      s.mode==='lesson' && lessonsAvailable(s.opts&&s.opts.track||'kv').items.length ? h('button',{class:'btn leaf',onclick:()=>startLessonBatch(s.opts&&s.opts.track||'kv')},'Siguiente lección') : null
+      s.mode==='lesson' && lessonsAvailable(s.opts&&s.opts.track||'kv').items.length ? h('button',{class:'btn leaf',onclick:()=>startLessonBatch(s.opts&&s.opts.track||'kv')},'Siguiente lección') : null,
+      s.mode==='review' ? (()=>{ const c=hwCounts(); return c.due?h('button',{class:'btn',onclick:startHandwritingFromReviews},`Escritura a mano · ${c.due} ${plural(c.due,'repaso','repasos')}`):null; })() : null
     )
   ));
   window.scrollTo(0,0);

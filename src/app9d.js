@@ -56,10 +56,12 @@ function handCanvas(onChange){
   c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end);
   return {el:c, undo(){ strokes.pop(); draw(); onChange(strokes.length); }, clear(){ strokes.length=0; draw(); onChange(0); }, count:()=>strokes.length};
 }
-function startHandwriting(){
+// Desde Repasos: abre la sesión de escritura dentro de Práctica (al salir se vuelve a Práctica)
+function startHandwritingFromReviews(){ go('practica'); startHandwriting(hwCounts().due?{onlyDue:true}:{}); }
+function startHandwriting(opts={}){
   loadStrokes().then(()=>{
     if (STROKE_STATE!==2){ toast('No se pudieron cargar los trazos (¿sin conexión?)'); return; }
-    const pool=handPool();
+    const pool=opts.onlyDue?{list:handStatus().due.slice(0,HW_REV_MAX).map(i=>i.k),fallback:false,extra:false}:handPool(); if(!pool.list.length){ const p2=handPool(); pool.list=p2.list; }
     PRACT={mode:'escritura',queue:pool.list,i:0,ok:0,again:[],seen:new Set(),learned:new Set(),total:pool.list.length,fallback:pool.fallback,extra:pool.extra}; renderPractica();
   });
 }
