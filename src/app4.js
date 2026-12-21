@@ -38,7 +38,7 @@ function lessonsAvailable(track){
   if (due>150) return empty(`Tienes ${due} repasos pendientes. Las lecciones se desbloquean por debajo de 150.`,'reviews');
   const pace=paceToday(); if (pace.lessons===0 && pace.mode==='recuperacion') return empty('Modo Recuperación: hoy no hay lecciones nuevas. '+pace.why,'pace');
   // Lecciones del nivel actual y lo que quedó pendiente de niveles anteriores (palabras cuyos kanji ya han llegado a Gurú)
-  const lower=[]; for(let l=1;l<lv;l++) lower.push(...itemsOfLevel(l).filter(it=>it.kind==='v'&&vocabReady(it)));
+  const lower=[]; for(let l=1;l<lv;l++) lower.push(...itemsOfLevel(l).filter(it=>it.kind==='k'||(it.kind==='v'&&vocabReady(it))));
   const all=[...lower,...itemsOfLevel(lv)].filter(it=>!(S.items[keyOf(it)]&&S.items[keyOf(it)].s>0));
   // Como WaniKani: una palabra se desbloquea cuando todos sus kanji (los que existen en la app) están en Gurú o más
   const kvAll=levelNeedsGen(lv)?[]:all.filter(it=>it.kind!=='g');

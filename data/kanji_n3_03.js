@@ -47,7 +47,7 @@ KANJI_N3.push(
 {k:"馬",lv:26,m:["caballo"],on:["バ"],kun:["うま", "ま"],mn:"Un caballo con su crin y cuatro patas."},
 {k:"愛",lv:26,m:["amor"],on:["アイ"],kun:["いと", "かな", "め"],mn:"Un corazón (心) que acoge (爫冖友): el afecto."},
 {k:"富",lv:26,m:["riqueza", "rico"],on:["フ", "フウ"],kun:["と", "とみ"],mn:"Un techo (宀) lleno (畐): abundancia."},
-{k:"彼",lv:26,m:["él", "aquel"],on:["ヒ"],kun:["かれ", "かの", "か"],mn:"Un paso (彳) hacia otro lado (皮): aquel de allá."},
+{k:"彼",lv:2,m:["él", "aquel"],on:["ヒ"],kun:["かれ", "かの", "か"],mn:"Un paso (彳) hacia otro lado (皮): aquel de allá."},
 {k:"未",lv:26,m:["todavía no"],on:["ミ", "ビ"],kun:["いま", "ま", "ひつじ"],mn:"Un árbol (木) con la rama de arriba más corta: aún no ha crecido."},
 {k:"舞",lv:26,m:["bailar"],on:["ブ"],kun:["ま", "まい"],mn:"Una danza con pies (舛) y un adorno: bailar."},
 {k:"亡",lv:26,m:["morir", "perdido"],on:["ボウ", "モウ"],kun:["な", "ほろ"],mn:"Una persona que se esconde (亠乚): ha desaparecido."},
