@@ -49,7 +49,7 @@ KANJI_N3.push(
 {k:"承",lv:41,m:["aceptar", "recibir"],on:["ショウ", "ジョウ"],kun:["うけたまわ", "う"],mn:"Unas manos (手) que sostienen a una persona arrodillada: asentir y recibir."},
 {k:"順",lv:41,m:["orden", "turno"],on:["ジュン"],kun:[],mn:"Un río (川) con una cabeza (頁): fluir en orden."},
 {k:"岩",lv:41,m:["roca"],on:["ガン"],kun:["いわ"],mn:"Una montaña (山) de piedra (石): peñasco."},
-{k:"練",lv:41,m:["practicar", "refinar"],on:["レン"],kun:["ね"],mn:"Seda (糸) blanqueada (柬): perfeccionar con trabajo."},
+{k:"練",lv:13,m:["practicar", "refinar"],on:["レン"],kun:["ね"],mn:"Seda (糸) blanqueada (柬): perfeccionar con trabajo."},
 {k:"軽",lv:41,m:["ligero"],on:["ケイ", "キョウ", "キン"],kun:["かる", "かろ"],mn:"Un carro (車) con un camino recto (圣): ligero y rápido."},
 {k:"了",lv:41,m:["terminar"],on:["リョウ"],kun:[],mn:"Un niño con los brazos pegados: acabado."},
 {k:"庁",lv:41,m:["oficina pública"],on:["チョウ", "テイ"],kun:["やくしょ"],mn:"Un edificio (广) con un clavo (丁): la sede del gobierno."},

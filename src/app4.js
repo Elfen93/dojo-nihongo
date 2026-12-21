@@ -25,12 +25,12 @@ const PACE_LABEL={recuperacion:'Retomar',suave:'Paso tranquilo',normal:'Paso fir
 function markClearedIfEmpty(){ if(!dueItems().length){ const d=day(); if(!d.cleared){ d.cleared=1; save(); } } }
 // ===================== Lecciones =====================
 function grammarGoalToday(){ const base=Math.max(0,S.settings.goalGrammar!=null?S.settings.goalGrammar:2); const pace=paceToday(); if(pace.mode==='recuperacion') return 0; if(pace.mode==='suave') return Math.max(base?1:0,Math.floor(base/2)); return base; }
-// Palabras de un nivel que usan kanji de niveles posteriores (日本 en el nivel 1 con 本 del 2, 一枚 con 枚…): no se pueden aprender todavía,
-// así que no bloquean el examen de nivel y aparecen en las lecciones cuando sus kanji llegan a Gurú
+// Una palabra espera a sus kanji solo si son de su mismo nivel o anteriores (como WaniKani). Si usa kanji de niveles posteriores
+// (好き con 好, 寝る con 寝…), se aprende ya, con su lectura a la vista, y el kanji llega más adelante.
 function kanjiGuru(ch){ if(!ITEMS.has('k|'+ch)) return true; const r=S.items['k|'+ch]; return !!(r&&r.s>=5); }
-function vocabReady(it){ return it.kind!=='v' || [...it.w].filter(hasKanji).every(kanjiGuru); }
-function blockedLater(it,lv=S.level){ return it.kind==='v' && [...it.w].filter(hasKanji).some(ch=>{ const k=ITEMS.get('k|'+ch); return k&&k.lv>lv&&!kanjiGuru(ch); }); }
-function levelCoreItems(lv=S.level){ return itemsOfLevel(lv).filter(it=>!blockedLater(it,lv)); }
+function vocabReady(it){ return it.kind!=='v' || [...it.w].filter(hasKanji).every(ch=>{ const k=ITEMS.get('k|'+ch); return !k||k.lv>it.lv||kanjiGuru(ch); }); }
+function blockedLater(){ return false; }
+function levelCoreItems(lv=S.level){ return itemsOfLevel(lv); }
 function lessonsAvailable(track){
   const lv=S.level; const dd0=day(); const empty=(reason,lock)=>({items:[],reason,lock,kv:[],g:[],kvTotal:0,gTotal:0,kvWaiting:0,kvGoal:paceToday().lessons,gGoal:grammarGoalToday(),kvDone:dd0.l||0,gDone:dd0.lg||0,locked:true});
   if (!levelHasContent(lv)) return empty('Este nivel aún no tiene contenido.','gen');
@@ -50,7 +50,7 @@ function lessonsAvailable(track){
   const kvLeft=Math.max(0,kvGoal-(dd.l||0)), gLeft=Math.max(0,gGoal-(dd.lg||0));
   const res={kv:kvList.slice(0,kvLeft), g:gList.slice(0,gLeft), kvTotal:kvList.length, kvWaiting:waiting, gTotal:gList.length, kvGoal, gGoal, kvDone:dd.l||0, gDone:dd.lg||0, reason:''};
   res.items=[...res.kv,...res.g]; if(levelNeedsGen(lv)) res.kvNeedsGen=true;
-  if (!res.items.length) res.reason = (!kvList.length&&!gList.length) ? (waiting?`${waiting} ${plural(waiting,'palabra')} esperan a que sus kanji lleguen a Gurú`+(itemsOfLevel(lv).some(it=>blockedLater(it,lv)&&!(S.items[keyOf(it)]&&S.items[keyOf(it)].s>0))?'. Las que usan kanji de niveles siguientes llegarán más adelante y no bloquean el examen de nivel.':'.'):'Has completado todas las lecciones de este nivel.') : 'Objetivo de hoy cumplido. Mañana, según la carga, habrá más.';
+  if (!res.items.length) res.reason = (!kvList.length&&!gList.length) ? (waiting?`${waiting} ${plural(waiting,'palabra')} esperan a que sus kanji lleguen a Gurú`+'.':'Has completado todas las lecciones de este nivel.') : 'Objetivo de hoy cumplido. Mañana, según la carga, habrá más.';
   return track==='g' ? {...res, items:res.g} : track==='kv' ? {...res, items:res.kv} : res;
 }
 let LESSON=null;

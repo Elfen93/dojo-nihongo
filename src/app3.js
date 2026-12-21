@@ -193,6 +193,7 @@ function renderStudy(){
     if (p.sub) card.append(h('div',{class:'small muted'}, p.sub));
   } else {
     card.append(h('div',{class:'big-jp',lang:'ja'}, p.main));
+    if (c.f==='vm' && p.it && [...p.it.w].some(ch=>hasKanji(ch)&&!kanjiGuru(ch))) card.append(h('div',{class:'mid-jp muted',lang:'ja'}, p.it.r));
     if (p.kind==='v' && p.it.p) card.append(h('div',{class:'small muted'}, posLabel(p.it.p)));
   }
   el.append(h('div',{class:'study'}, head, card));
