@@ -96,7 +96,7 @@ function importSync(text){
   }
   S.sync={...S.sync,date:now(),wkMatched,bpMatched};
   // sube el nivel si todo lo de los niveles inferiores ya está aprendido
-  while (S.level<13 && itemsOfLevel(S.level).length && itemsOfLevel(S.level).every(it=>S.items[keyOf(it)]&&S.items[keyOf(it)].s>=5)) { S.levelPass[S.level]=S.levelPass[S.level]||'sync'; S.level++; }
+  while (S.level<13 && levelCoreItems(S.level).length && levelCoreItems(S.level).every(it=>S.items[keyOf(it)]&&S.items[keyOf(it)].s>=5)) { S.levelPass[S.level]=S.levelPass[S.level]||'sync'; S.level++; }
   save(); toast(`Sincronizado: ${wkMatched} de WaniKani, ${bpMatched} de Bunpro`); render();
 }
 

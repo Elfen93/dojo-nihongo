@@ -25,16 +25,22 @@ const PACE_LABEL={recuperacion:'Retomar',suave:'Paso tranquilo',normal:'Paso fir
 function markClearedIfEmpty(){ if(!dueItems().length){ const d=day(); if(!d.cleared){ d.cleared=1; save(); } } }
 // ===================== Lecciones =====================
 function grammarGoalToday(){ const base=Math.max(0,S.settings.goalGrammar!=null?S.settings.goalGrammar:2); const pace=paceToday(); if(pace.mode==='recuperacion') return 0; if(pace.mode==='suave') return Math.max(base?1:0,Math.floor(base/2)); return base; }
+// Palabras de un nivel que usan kanji de niveles posteriores (日本 en el nivel 1 con 本 del 2, 一枚 con 枚…): no se pueden aprender todavía,
+// así que no bloquean el examen de nivel y aparecen en las lecciones cuando sus kanji llegan a Gurú
+function kanjiGuru(ch){ if(!ITEMS.has('k|'+ch)) return true; const r=S.items['k|'+ch]; return !!(r&&r.s>=5); }
+function vocabReady(it){ return it.kind!=='v' || [...it.w].filter(hasKanji).every(kanjiGuru); }
+function blockedLater(it,lv=S.level){ return it.kind==='v' && [...it.w].filter(hasKanji).some(ch=>{ const k=ITEMS.get('k|'+ch); return k&&k.lv>lv&&!kanjiGuru(ch); }); }
+function levelCoreItems(lv=S.level){ return itemsOfLevel(lv).filter(it=>!blockedLater(it,lv)); }
 function lessonsAvailable(track){
   const lv=S.level; const dd0=day(); const empty=(reason,lock)=>({items:[],reason,lock,kv:[],g:[],kvTotal:0,gTotal:0,kvWaiting:0,kvGoal:paceToday().lessons,gGoal:grammarGoalToday(),kvDone:dd0.l||0,gDone:dd0.lg||0,locked:true});
   if (!levelHasContent(lv)) return empty('Este nivel aún no tiene contenido.','gen');
   const due=dueItems().length;
   if (due>150) return empty(`Tienes ${due} repasos pendientes. Las lecciones se desbloquean por debajo de 150.`,'reviews');
   const pace=paceToday(); if (pace.lessons===0 && pace.mode==='recuperacion') return empty('Modo Recuperación: hoy no hay lecciones nuevas. '+pace.why,'pace');
-  const all=itemsOfLevel(lv).filter(it=>!(S.items[keyOf(it)]&&S.items[keyOf(it)].s>0));
+  // Lecciones del nivel actual y lo que quedó pendiente de niveles anteriores (palabras cuyos kanji ya han llegado a Gurú)
+  const lower=[]; for(let l=1;l<lv;l++) lower.push(...itemsOfLevel(l).filter(it=>it.kind==='v'&&vocabReady(it)));
+  const all=[...lower,...itemsOfLevel(lv)].filter(it=>!(S.items[keyOf(it)]&&S.items[keyOf(it)].s>0));
   // Como WaniKani: una palabra se desbloquea cuando todos sus kanji (los que existen en la app) están en Gurú o más
-  const guruK=ch=>{ if(!ITEMS.has('k|'+ch)) return true; const r=S.items['k|'+ch]; return !!(r&&r.s>=5); };
-  const vocabReady=it=>it.kind!=='v' || [...it.w].filter(hasKanji).every(guruK);
   const kvAll=levelNeedsGen(lv)?[]:all.filter(it=>it.kind!=='g');
   const kv=kvAll.filter(vocabReady);
   const waiting=kvAll.length-kv.length;
@@ -44,7 +50,7 @@ function lessonsAvailable(track){
   const kvLeft=Math.max(0,kvGoal-(dd.l||0)), gLeft=Math.max(0,gGoal-(dd.lg||0));
   const res={kv:kvList.slice(0,kvLeft), g:gList.slice(0,gLeft), kvTotal:kvList.length, kvWaiting:waiting, gTotal:gList.length, kvGoal, gGoal, kvDone:dd.l||0, gDone:dd.lg||0, reason:''};
   res.items=[...res.kv,...res.g]; if(levelNeedsGen(lv)) res.kvNeedsGen=true;
-  if (!res.items.length) res.reason = (!kvList.length&&!gList.length) ? (waiting?`${waiting} ${plural(waiting,'palabra')} del nivel esperan a que sus kanji lleguen a Gurú.`:'Has completado todas las lecciones de este nivel.') : 'Objetivo de hoy cumplido. Mañana, según la carga, habrá más.';
+  if (!res.items.length) res.reason = (!kvList.length&&!gList.length) ? (waiting?`${waiting} ${plural(waiting,'palabra')} esperan a que sus kanji lleguen a Gurú`+(itemsOfLevel(lv).some(it=>blockedLater(it,lv)&&!(S.items[keyOf(it)]&&S.items[keyOf(it)].s>0))?'. Las que usan kanji de niveles siguientes llegarán más adelante y no bloquean el examen de nivel.':'.'):'Has completado todas las lecciones de este nivel.') : 'Objetivo de hoy cumplido. Mañana, según la carga, habrá más.';
   return track==='g' ? {...res, items:res.g} : track==='kv' ? {...res, items:res.kv} : res;
 }
 let LESSON=null;
@@ -88,7 +94,7 @@ function weeklyStatus(){
   return {available:now()>=due-2*D, overdue, due, text: now()>=due ? (overdue?'Pendiente desde hace '+Math.floor((now()-due)/D)+' d':'Disponible') : 'En '+fmtRel(due)};
 }
 function levelExamStatus(){
-  const lv=S.level; const items=itemsOfLevel(lv); if(!items.length) return {ready:false, text:'Sin contenido'};
+  const lv=S.level; const items=levelCoreItems(lv); if(!items.length) return {ready:false, text:'Sin contenido'};
   const learned=items.filter(it=>S.items[keyOf(it)]&&S.items[keyOf(it)].s>0).length;
   if (learned<items.length) return {ready:false, text:`Aprende los ${items.length-learned} ítems que faltan del nivel`};
   if (S.settings.strict){ const ks=items.filter(i=>i.kind==='k'); const guru=ks.filter(k=>S.items[keyOf(k)].s>=5).length; if(guru<Math.ceil(ks.length*0.75)) return {ready:false,text:`Modo estricto: ${guru}/${Math.ceil(ks.length*0.75)} kanji en Gurú`}; }
@@ -120,7 +126,7 @@ function buildExam(kind,tierName,num){
 }
 function buildExam0(kind,tierObj){
   let pool, n, title, minutes;
-  if (kind==='level'){ pool=itemsOfLevel(S.level); n={kr:4,or:3,ctx:3,gr:5,ord:2,prod:5,rd:0,li:2}; title=`Examen de nivel ${S.level}`; minutes=20; }
+  if (kind==='level'){ pool=levelCoreItems(S.level); n={kr:4,or:3,ctx:3,gr:5,ord:2,prod:5,rd:0,li:2}; title=`Examen de nivel ${S.level}`; minutes=20; }
   else if (kind==='weekly'){ pool=learnedKeys().map(k=>ITEMS.get(k)); n={kr:6,or:4,ctx:5,gr:6,ord:3,prod:6,rd:1,li:3}; title='Examen semanal'; minutes=30; }
   else { // simulacro: todo el temario del nivel (y algo de los anteriores), sin depender de tu progreso
     const main=[...ITEMS.values()].filter(i=>i.lv>=tierObj.from&&i.lv<=tierObj.to), low=[...ITEMS.values()].filter(i=>i.lv<tierObj.from);
