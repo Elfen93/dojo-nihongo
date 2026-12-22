@@ -39,7 +39,7 @@ function applyOne(r){
 }
 function applyEdits(){
   while(APPLIED.length){ const a=APPLIED.pop(); if(a.had) a.o[a.p]=a.v; else delete a.o[a.p]; }
-  STALE.clear();
+  for(const k of FURI_BITS) delete FURI[k]; FURI_BITS.clear(); STALE.clear();
   for(const last of [false,true]) for(const r of EDITS) if((r.path==='kana')===last){ try{ applyOne(r); }catch(e){ console.warn('edición',r.key,r.path,e); } }
   for(const k of Object.keys(furiCache)) delete furiCache[k]; GLOSS_IDX=null; MEANING_SET=null;
 }

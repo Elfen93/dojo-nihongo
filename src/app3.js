@@ -42,6 +42,29 @@ function regVariants(a){
 }
 const isPoliteAns=a=>REG_PAIRS.some(([pol])=>a.endsWith(pol))||/(ます|ました|ません|ましょう)$/.test(a);
 // Construye la pregunta de una faceta
+// Frases para completar de un punto: las propias y las de la ficha ampliada que admiten hueco (GRAM_GAPS)
+function gapPool(it){
+  const own=(it.ex||[]).map((e,i)=>({id:'e'+i,ex:e})); const X=GRAM_EXT[it.id]; if(!X||typeof parseFuri==='undefined') return own;
+  for(const [i,ans,word] of GRAM_GAPS[it.id]||[]){ const m=(X.m||[])[i], a=ans.split('|')[0]; if(!m) continue; const at=m.j.indexOf(a); if(at<0||m.j.indexOf(a,at+1)>=0) continue; // si la frase se ha editado y ya no encaja, se omite
+    own.push({id:'m'+i,ex:{j:m.j.slice(0,at)+'['+ans+']'+m.j.slice(at+a.length),s:m.s,h:word,k:hasKanji(a)?gapFuri(m.j,at,a.length):undefined}}); }
+  return own;
+}
+// Lleva el furigana de la frase entera a los trozos de antes y después del hueco, y devuelve la respuesta en kana
+const FURI_BITS=new Set();
+function gapFuri(j,at,n){ const T=[]; for(const m of j.matchAll(JP_RUN)) for(const t of parseFuri(m[0],FURI[m[0]])) T.push({...t,i:m.index+t.i});
+  const mid=j.slice(at,at+n); let out='', c=0; for(const t of T){ if(t.i<at+c||t.i+t.sf.length>at+n) continue; out+=mid.slice(c,t.i-at)+t.rd; c=t.i-at+t.sf.length; } out+=mid.slice(c); return hasKanji(out)?undefined:out; }
+function shareFuri(j,cl){ const full=cl.pre+cl.answers[0]+cl.post, T=[]; for(const m of full.matchAll(JP_RUN)) for(const t of parseFuri(m[0],FURI[m[0]])) T.push({...t,i:m.index+t.i});
+  for(const [txt,off] of [[cl.pre,0],[cl.answers[0],cl.pre.length],[cl.post,cl.pre.length+cl.answers[0].length]]) for(const m of txt.matchAll(JP_RUN)){ const s=off+m.index, e=s+m[0].length; if(FURI[m[0]]!==undefined) continue; const f=T.filter(t=>t.i>=s&&t.i+t.sf.length<=e).map(t=>t.sf+'|'+t.rd).join(';'); if(f){ FURI[m[0]]=f; FURI_BITS.add(m[0]); } } }
+// Elige la frase que hace más tiempo que no sale: primero las que no se han visto y nunca la última
+const gapSeen=k=>(SESSION&&SESSION.xs&&SESSION.xs[k])||(S.items[k]&&S.items[k].xs)||null;
+function pickGap(it,p){
+  const pool=gapPool(it), k=keyOf(it), xs=gapSeen(k), rec=S.items[k]; let c;
+  if(!xs&&rec&&rec.s>0) c=pool.filter(x=>x.id[0]==='m'); // ya se estudió antes de guardar este historial: mejor una nueva
+  else if(xs) c=pool.filter(x=>!xs.includes(x.id));
+  if(!c||!c.length) c=xs?pool.slice().sort((a,b)=>xs.lastIndexOf(a.id)-xs.lastIndexOf(b.id)).slice(0,Math.max(1,Math.floor(pool.length/2))):pool;
+  const g=rnd(c); p.gap=g.id; if(g.id[0]==='m') shareFuri(g.ex.j,parseCloze(g.ex.j)); return g.ex;
+}
+function markGap(k,p){ if(!p||!p.gap) return; const xs=[...(gapSeen(k)||[]).filter(x=>x!==p.gap),p.gap].slice(-9); if(SESSION) (SESSION.xs=SESSION.xs||{})[k]=xs; if(S.items[k]) S.items[k].xs=xs; }
 function buildPrompt(it, facet){
   const p={it,facet};
   if (facet==='km'){ p.kind='k'; p.main=it.k; p.ask='Significado'; p.input='es'; p.check=a=>matchEs(a,[...it.m,...meaningAlts(it)]); p.correct=it.m.join(', '); }
@@ -49,7 +72,7 @@ function buildPrompt(it, facet){
   else if (facet==='vm'){ p.kind='v'; p.main=it.w; p.ask='Significado'; p.input='es'; p.check=a=>matchEs(a,[...it.m,...meaningAlts(it)]); p.correct=it.m.join(', '); }
   else if (facet==='vr'){ p.kind='v'; p.main=it.w; p.ask='Lectura'; p.input='kana'; p.check=a=>matchKana(a,[it.r,...(it.ra||[])]); p.correct=[it.r,...(it.ra||[])].join('・'); }
   else if (facet==='vp'){ p.kind='p'; p.mainEs=it.m.join(', '); p.sub=it.p?posLabel(it.p):''; p.ask='Escribe la palabra en japonés'; p.input='kana'; p.check=a=>matchKana(a,[it.r,...(it.ra||[])]); p.synonym=a=>vocabSynonym(it,a)||customAlt(it,a); p.hint=(typeof VOCAB_HINT!=='undefined'&&VOCAB_HINT[it.w])||''; p.correct=it.r+(hasKanji(it.w)?'（'+it.w+'）':''); if (hasKanji(it.w)) { p.pick={correct:it.w, options:shuffle([it.w,...kanjiDistractors(it)])}; } }
-  else if (facet==='gc'){ p.kind='g'; const ex = it._ex || rnd(it.ex); const c=parseCloze(ex.j); p.cloze=c; p.ex=ex; p.ask='Completa'; p.input='kana'; const acc=uniq([...c.answers, ...(ex.k?[ex.k]:[]), ...(typeof CLOZE_KANA!=='undefined'&&CLOZE_KANA[c.answers[0]]?[CLOZE_KANA[c.answers[0]]]:[])]); const alt=acc.flatMap(regVariants); const hit=(list,a)=>{ const t=toKana(a,true); return list.some(x=>normKana(x)===normKana(t)) || list.some(x=>x===a.trim()); }; p.check=a=>hit(acc,a); p.viaReg=a=>!hit(acc,a)&&hit(alt,a); const finalPred=/^[。！？!?]?$/.test((c.post||'').trim()); const polite=isPoliteAns(c.answers[0]); const plainPred=/(ない|なかった|ている|ていた|だった|だろう|だ|た|る|う|ず)$/.test(c.answers[0]);
+  else if (facet==='gc'){ p.kind='g'; const ex = it._ex || pickGap(it,p); const c=parseCloze(ex.j); p.cloze=c; p.ex=ex; p.ask='Completa'; p.input='kana'; const acc=uniq([...c.answers, ...(ex.k?[ex.k]:[]), ...(typeof CLOZE_KANA!=='undefined'&&CLOZE_KANA[c.answers[0]]?[CLOZE_KANA[c.answers[0]]]:[])]); const alt=acc.flatMap(regVariants); const hit=(list,a)=>{ const t=toKana(a,true); return list.some(x=>normKana(x)===normKana(t)) || list.some(x=>x===a.trim()); }; p.check=a=>hit(acc,a); p.viaReg=a=>!hit(acc,a)&&hit(alt,a); const finalPred=/^[。！？!?]?$/.test((c.post||'').trim()); const polite=isPoliteAns(c.answers[0]); const plainPred=/(ない|なかった|ている|ていた|だった|だろう|だ|た|る|う|ず)$/.test(c.answers[0]);
     if (alt.length||(finalPred&&(polite||plainPred))){ const rec=S.items[keyOf(it)]; if(!rec||rec.s<5) p.reg=polite?'Registro: cortés':'Registro: casual'; p.regPolite=polite; } p.correct=c.answers[0]; }
   return p;
 }
@@ -64,6 +87,7 @@ function startSession(mode, items, opts={}){
   // primera pasada: la faceta principal de cada ítem (español→japonés en vocabulario); luego el resto
   const queue=[...shuffle(passes[0]), ...shuffle(passes[1]), ...shuffle(passes[2])];
   SESSION={mode, queue, results, total:Object.keys(results).length, done:0, correct:0, cur:null, phase:'ask', opts, startedAt:now(), wrongKeys:new Set()};
+  if (its.some(i=>i.kind==='g')) loadExt();
   if (!queue.length){ SESSION=null; toast('No hay nada que repasar'); return; }
   nextCard();
 }
@@ -89,6 +113,7 @@ function answerCurrent(correct){
     r.wrong++; s.wrongKeys.add(c.k);
     const pos=Math.min(s.queue.length, 2+Math.floor(Math.random()*5)); s.queue.splice(pos,0,{k:c.k,f:c.f});
   }
+  if(c.p.gap){ markGap(c.k,c.p); save(); }
   s.phase='feedback'; c.ok=correct; renderStudy();
   if (correct && S.settings.autoNext!==false){ const token=s.cur; s.autoT=setTimeout(()=>{ if(SESSION===s && s.cur===token && s.phase==='feedback' && !token.full) nextCard(); }, 550); }
 }

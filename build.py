@@ -12,11 +12,12 @@ import datetime,json
 data+='const APP_BUILD="'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M')+' UTC";\n'
 rk=json.load(open('data/roadmap_kanji.json',encoding='utf-8')); rk['N3']=[]; rk['N2']=[]  # N3 y N2 ya están escritos a mano
 data+='const ROADMAP_KANJI='+json.dumps(rk,ensure_ascii=False,separators=(',',':'))+';\n'
-data+='const GRAM_EXT={},FURI={},STROKES={},MOCK_Q=[];\n'
+data+='const GRAM_EXT={},GRAM_GAPS={},FURI={},STROKES={},MOCK_Q=[];\n'
 import json,re
 ext=''
 for f in part('gram_ext_*.js'):
     t=open('data/'+f,encoding='utf-8').read(); m=t[t.index('{'):t.rindex('}')+1]; ext+='Object.assign(GRAM_EXT,'+json.dumps(json.loads(m),ensure_ascii=False,separators=(',',':'))+');\n'
+ext+='Object.assign(GRAM_GAPS,'+open('data/gram_gaps.json',encoding='utf-8').read()+');\n'
 if os.path.exists('data/furi.json'): ext+='Object.assign(FURI,'+open('data/furi.json',encoding='utf-8').read()+');\n'
 open('ext.js','w',encoding='utf-8').write(ext); print('ext.js',len(ext.encode()),'bytes')
 mk=part('mock_n*.js')

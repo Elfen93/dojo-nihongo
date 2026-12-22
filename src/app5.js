@@ -75,6 +75,7 @@ function paceInfo(){
   const days=Math.max(1,Math.ceil((target-now())/D)); return {remaining,total,days,perDay:Math.ceil(remaining/days),perWeek:Math.ceil(remaining/days*7)};
 }
 function renderHoy(){
+  if(EXT_STATE===0&&dueItems().some(i=>i.kind==='g')) loadExt(); // más frases de gramática listas al empezar
   const el=$('#main'); const due=dueItems().length, la=lessonsAvailable(), w=weeklyStatus(), le=levelExamStatus(), d=day(), pm=pushMessage(), pace=paceInfo();
   updateStreak();
   const hello=S.settings.name?S.settings.name:'今日';
@@ -138,6 +139,7 @@ function renderLecciones(){
   groups.forEach(([kind,label])=>{ const its=items.filter(i=>i.kind===kind); if(!its.length) return; const done=its.filter(i=>S.items[keyOf(i)]&&S.items[keyOf(i)].s>0).length; const det=h('details',{class:'sec',open:!mobile}, h('summary',{}, label, h('span',{class:'badge soft'},`${done}/${its.length}`))); el.append(det); det.append(h('div',{class:'row'}, its.map(it=>{ const rec=S.items[keyOf(it)]; const st=rec?rec.s:0; return h('button',{class:'pill jp '+kind+(st>0?'':' todo')+(st>=5?' guru':''),style:'font-size:'+(kind==='k'?'1.2rem':'.95rem'),title:STAGE_NAMES[st]||'Nuevo',onclick:()=>itemSheet(it)}, kind==='k'?it.k:kind==='v'?it.w:it.t); }))); });
 }
 function renderRepasos(){
+  if(EXT_STATE===0&&dueItems().some(i=>i.kind==='g')) loadExt(); // más frases de gramática listas al empezar
   const el=$('#main'); const due=dueItems(); const soon=Object.entries(S.items).filter(([k,r])=>ITEMS.has(k)&&r.s>0&&r.s<9&&r.due>now()&&r.due<now()+D).length;
   el.append(h('div',{class:'topline'}, h('h1',{},'Repasos'), h('span',{class:'pill'},`${due.length} pendientes`), h('span',{class:'small muted'},`${soon} en 24 h`)));
   el.append(h('div',{class:'card stack',style:'margin-bottom:12px'}, due.length?h('button',{class:'btn primary big',onclick:()=>startReviews()},`Repasar ${Math.min(due.length,paceToday().maxReviews)} ahora`):h('div',{class:'push ok'},'Sin repasos pendientes. Vuelve más tarde o haz una lección.'),
