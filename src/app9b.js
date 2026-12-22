@@ -28,7 +28,9 @@ try{ REVIEWED=JSON.parse(localStorage.getItem('dojo.reviewed')||'{}')||{}; }catc
 let REPORTS=[]; try{ REPORTS=JSON.parse(localStorage.getItem('dojo.myreports')||'[]')||[]; }catch(e){ REPORTS=[]; }
 const saveReportsLocal=()=>{ try{ localStorage.setItem('dojo.myreports',JSON.stringify(REPORTS)); }catch(e){} };
 const reportsOf=key=>REPORTS.filter(r=>r.key===key);
-async function pullReports(){ if(!sb||!USER) return; try{ const r=await sb.from('content_reports').select('id,key,label,comment,suggestion,status,note,created_at,reporter').order('created_at'); if(r.error) throw r.error; REPORTS=r.data||[]; saveReportsLocal(); }catch(e){} }
+// Supabase devuelve como mucho 1000 filas por consulta: se piden por páginas
+async function fetchAllRows(table,cols,order){ const out=[]; for(let from=0;;from+=1000){ let q=sb.from(table).select(cols).range(from,from+999); if(order) q=q.order(order); const r=await q; if(r.error) throw r.error; out.push(...(r.data||[])); if(!r.data||r.data.length<1000) break; } return out; }
+async function pullReports(){ if(!sb||!USER) return; try{ REPORTS=await fetchAllRows('content_reports','id,key,label,comment,suggestion,status,note,created_at,reporter','id'); saveReportsLocal(); }catch(e){} }
 const statusLabel=st=>st==='fixed'?tr('Corregido'):st==='ok'?tr('Sin cambios'):tr('Pendiente de revisar');
 function reportItemView(r){ return h('div',{class:'stack',style:'gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'}, h('div',{class:'row between small'}, h('span',{class:'jp',style:'font-weight:600'},r.label||r.key), h('span',{class:'badge '+(r.status==='open'?'warnish':'soft')},statusLabel(r.status))), h('div',{class:'small jp',style:'white-space:pre-wrap'},r.comment), r.note?h('div',{class:'small',style:'white-space:pre-wrap'},h('b',{},tr('Respuesta: ')),r.note):null); }
 function myReportsPanel(){
@@ -47,7 +49,7 @@ async function flushReports(){
 async function pullReviewed(){
   if(!sb||!USER) return;
   try{ const r=await sb.rpc('is_reviewer'); CAN_REVIEW=!r.error&&!!r.data; }catch(e){ CAN_REVIEW=false; }
-  try{ const r=await sb.from('content_reviewed').select('key'); if(r.error) throw r.error; REVIEWED={}; for(const x of r.data||[]) REVIEWED[x.key]=1; saveReviewedLocal(); }catch(e){}
+  try{ const rows=await fetchAllRows('content_reviewed','key'); REVIEWED={}; for(const x of rows) REVIEWED[x.key]=1; saveReviewedLocal(); }catch(e){}
   await flushReports(); pullReports();
 }
 async function setReviewed(key,on){

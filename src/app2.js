@@ -151,7 +151,7 @@ async function onSignedIn(){
 // Glosario común: respuestas válidas compartidas. Si no tienes permiso para editarlo, lo que anotas se queda en tu dispositivo.
 async function pullGlossary(){
   if(!sb||!USER) return;
-  try{ const r=await sb.from('glossary_alts').select('key,alt'); if(r.error) throw r.error; const m={}; for(const row of r.data||[]) (m[row.key]=m[row.key]||[]).push(row.alt); GLOSS=m; saveGlossLocal(); }catch(e){ console.warn('glosario',e); }
+  try{ const rows=await fetchAllRows('glossary_alts','key,alt'); const m={}; for(const row of rows) (m[row.key]=m[row.key]||[]).push(row.alt); GLOSS=m; saveGlossLocal(); }catch(e){ console.warn('glosario',e); }
 }
 function glossAlts(key){ return uniq([...((S.alts&&S.alts[key])||[]), ...(GLOSS[key]||[])]); }
 async function addAlt(key, alt){
