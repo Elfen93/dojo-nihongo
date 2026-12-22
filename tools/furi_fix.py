@@ -37,6 +37,8 @@ def fix(text,f):
         elif sf=='明日' and rd=='あす': rd='あした'
         elif sf=='一昨日': rd='おととい'
         elif sf=='枚' and rd!='まい': rd='まい'
+        elif sf=='開' and rd=='ひら' and re.search(r'(が|は|も)$',text[:at]) and not re.search(r'を',text[:at]) and re.match(r'(い|き|く|け)',after): rd='あ'  # 窓が開いている = あいている
+        elif sf=='開' and rd=='あ' and after.startswith('かれ'): rd='ひら'  # 会が開かれる = ひらかれる
         elif at>=0 and all(c in DIG for c in sf) and sf[-1] in SOKU and re.match(r'[カキクケコサシスセソタチツテトパピプペポ]',after) and rd.endswith(DIG[sf[-1]]) and not after.startswith('ページ'): rd=rd[:-len(DIG[sf[-1]])]+SOKU[sf[-1]]
         elif sf=='何' and rd=='なに' and after[:1] in ('と','で','の','か','だ','で','人','時','回','歳','階','曜','月','日','本','枚'): rd='なん' if after[:1]!='の' else rd
         elif sf=='来' and rd in ('き','く') and re.match(r'(ない|なかっ|なく|られ|よう|させ)',after): rd='こ'
