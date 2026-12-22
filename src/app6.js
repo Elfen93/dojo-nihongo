@@ -81,7 +81,7 @@ function importSync(text){
   if (o.wanikani && Array.isArray(o.wanikani.items)){
     for (const it of o.wanikani.items){ // {type:'kanji'|'vocabulary', chars, srs, meanings:[], readings:[]}
       if (!it.srs) continue;
-      const keys=[]; if (it.type==='kanji') keys.push('k|'+it.chars); else if (it.type==='vocabulary'){ for (const v of VOCAB_BY_WORD[it.chars]||[]) keys.push('v|'+v.w+'|'+v.r); }
+      const keys=[]; if (it.type==='kanji') keys.push('k|'+it.chars); else if (it.type==='vocabulary'){ for (const v of VOCAB_BY_WORD[it.chars]||[]) keys.push(keyOf({...v,kind:'v'})); }
       for (const k of keys){ if(!ITEMS.has(k)) continue; const cur=S.items[k]; const s=Math.max(1,Math.min(9,it.srs)); if(!cur||cur.s<s){ S.items[k]={...(cur||{c:0,w:0}), s, due: s>=9?Infinity:now()+STAGE_HOURS[s]*H*Math.random(), lrn:cur&&cur.lrn||now(), ls:now()}; wkMatched++; } }
     }
     S.sync.wkLevel=o.wanikani.level;

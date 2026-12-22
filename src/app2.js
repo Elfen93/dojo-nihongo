@@ -20,7 +20,7 @@ const GRAMMAR_ALL = [...GRAMMAR_N5, ...GRAMMAR_N4A, ...GRAMMAR_N4B, ...(typeof G
     gs.forEach((g,i)=>{ const lv=tier.from+Math.min(nlv-1,Math.floor(i/Math.ceil(gs.length/nlv))); (ROADMAP[t].grammarByLevel[lv]=ROADMAP[t].grammarByLevel[lv]||[]).push(g); });
   }
 })();
-const keyOf = it => it.kind==='k' ? 'k|'+it.k : it.kind==='v' ? 'v|'+it.w+'|'+it.r : 'g|'+it.id;
+const keyOf = it => it._k ? it._k : it.kind==='k' ? 'k|'+it.k : it.kind==='v' ? 'v|'+it.w+'|'+it.r : 'g|'+it.id;
 const ITEMS = new Map(); // key -> item
 function registerItems(ks, vs, gs){
   for (const k of ks){ const it={...k,kind:'k'}; ITEMS.set(keyOf(it),it); }
@@ -151,7 +151,7 @@ async function onSignedIn(){
 // Glosario común: respuestas válidas compartidas. Si no tienes permiso para editarlo, lo que anotas se queda en tu dispositivo.
 async function pullGlossary(){
   if(!sb||!USER) return;
-  try{ const rows=await fetchAllRows('glossary_alts','key,alt'); const m={}; for(const row of rows) (m[row.key]=m[row.key]||[]).push(row.alt); GLOSS=m; saveGlossLocal(); }catch(e){ console.warn('glosario',e); }
+  try{ const rows=await fetchAllRows('glossary_alts','key,alt',['key','alt']); const m={}; for(const row of rows) (m[row.key]=m[row.key]||[]).push(row.alt); GLOSS=m; saveGlossLocal(); }catch(e){ console.warn('glosario',e); }
 }
 function glossAlts(key){ return uniq([...((S.alts&&S.alts[key])||[]), ...(GLOSS[key]||[])]); }
 async function addAlt(key, alt){
@@ -170,7 +170,7 @@ async function pullRemote(){
     if (data && data.state) mergeRemote(data.state); else { S.updated=now(); saveRemote(); }
     const g=await sb.from('gen_levels').select('lv,data').eq('user_id',USER.id); if(!g.error && g.data) for(const row of g.data){ S.gen[row.lv]=row.data; } registerGenerated();
     const ur=await sb.from('user_readings').select('id,data').eq('user_id',USER.id); if(!ur.error && ur.data){ for(const row of ur.data) USER_READINGS[row.id]=row.data; saveUserReadingsLocal(); }
-    await pullGlossary(); pullReviewed();
+    await pullGlossary(); pullReviewed(); await startEdits();
     setSyncLabel('Sincronizado con tu cuenta');
   }catch(e){ console.warn(e); setSyncLabel('Sin conexión: guardado solo aquí'); }
 }

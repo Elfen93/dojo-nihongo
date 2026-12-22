@@ -218,5 +218,6 @@ function itemSheet(it){
   const burnBtn = rec.s>=9 ? h('button',{class:'btn sm ghost',onclick:()=>{ S.items[k]={...rec,s:1,due:now(),ls:now()}; save(); box.remove(); veil.remove(); toast('Vuelve a los repasos'); render(); }},'Desquemar') : h('button',{class:'btn sm ghost',onclick:()=>{ S.items[k]={...rec,s:9,due:Infinity,lrn:rec.lrn||now(),ls:now()}; save(); box.remove(); veil.remove(); toast('Quemado: no volverá a salir'); render(); }},'Ya lo sé (quemar)');
   const box=h('div',{class:'card stack',style:'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;max-width:420px;width:calc(100% - 32px);max-height:80vh;overflow:auto'}, body, h('div',{class:'row'}, burnBtn, h('span',{class:'sp'}), spkBtn(it.kind==='g'?parseCloze(it.ex[0].j).pre+parseCloze(it.ex[0].j).answers[0]+parseCloze(it.ex[0].j).post:(it.w||it.k)), h('button',{class:'btn sm',onclick:()=>{box.remove();veil.remove();}},'Cerrar')));
   const veil=h('div',{style:'position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.25)',onclick:()=>{box.remove();veil.remove();}});
+  if(it.kind!=='g') setLive(box,k,()=>{ box.remove(); veil.remove(); itemSheet(it); });
   document.body.append(veil,box);
 }

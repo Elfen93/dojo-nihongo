@@ -10,7 +10,7 @@ function revRows(cat){
       sub: cat==='g'?(it.s||''):(it.m||[]).join(', ')}));
   if (cat==='r') return READINGS.filter(r=>!r.user).map(r=>({key:'r|'+r.id,rd:r,tier:tier(r.lv),lv:r.lv,label:r.title,sub:r.sub||''}));
   if (cat==='m') return (typeof MOCK_Q!=='undefined'?MOCK_Q:[]).map(it=>({key:'q|'+it.id,mq:it,tier:it.lv,lv:it.lv,label:'['+it.t+'] '+String(it.s||it.w||it.j||(it.lines&&it.lines[0].j)||(it.p&&plainJp(it.p).slice(0,40))||(it.parts&&it.parts.join(''))||'').replace(/[【】]/g,'').slice(0,44),sub:''}));
-  return (typeof EXAM_SENTS!=='undefined'?EXAM_SENTS:[]).filter(x=>x.es).map(x=>({key:'x|'+x.j,sent:x,tier:tier(x.lv),lv:x.lv,label:x.j,sub:x.es}));
+  return (typeof EXAM_SENTS!=='undefined'?EXAM_SENTS:[]).filter(x=>x.es).map(x=>({key:x._k||'x|'+x.j,sent:x,tier:tier(x.lv),lv:x.lv,label:x.j,sub:x.es}));
 }
 function mockReviewBody(it){
   const box=h('div',{class:'stack',style:'gap:8px'}); const jp=t=>h('div',{class:'jp',style:'font-size:1.1rem;line-height:1.8;white-space:pre-wrap'},t);
@@ -66,14 +66,16 @@ function renderRevision(){
     const all=rows.filter(r=>REV.tier==='Todos'||r.tier===REV.tier); const done=all.filter(r=>REVIEWED[r.key]).length;
     counter.textContent=tr('{done} de {total} revisados en este filtro · mostrando {shown} de {vis}',{done,total:all.length,shown:Math.min(REV.shown,vis.length),vis:vis.length});
     list.innerHTML=''; more.innerHTML='';
-    vis.slice(0,REV.shown).forEach(r=>{
+    const card=r=>{
       const badge=h('span',{class:'badge '+(REVIEWED[r.key]?'ok':'soft')},REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'));
       const onChange=()=>{ badge.className='badge '+(REVIEWED[r.key]?'ok':'soft'); badge.textContent=REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'); };
       const rep=reportsOf(r.key); const repB=rep.length?h('span',{class:'badge '+(rep.some(x=>x.status==='open')?'warnish':'soft'),title:tr('Ya avisado')},rep.some(x=>x.status==='open')?tr('Avisado'):statusLabel(rep[rep.length-1].status)):null;
       const det=h('details',{class:'sec'}, h('summary',{style:'gap:8px'}, h('span',{class:'jp',style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'},r.label), repB, badge));
       let built=false; det.addEventListener('toggle',()=>{ if(det.open&&!built){ built=true; det.append(revBody(r,onChange)); } });
-      list.append(det);
-    });
+      // tras editar, se vuelve a pintar la ficha con el texto nuevo
+      return setLive(det,r.key,()=>{ rows=revRows(REV.cat); const n=card(rows.find(x=>x.key===r.key)||r); n.open=det.open; det.replaceWith(n); });
+    };
+    vis.slice(0,REV.shown).forEach(r=>list.append(card(r)));
     if (vis.length>REV.shown) more.append(h('button',{class:'btn',onclick:()=>{ REV.shown+=40; drawList(); }},tr('Mostrar más')));
     if (!vis.length) list.append(h('div',{class:'small muted'},REV.pending?tr('No quedan pendientes con este filtro.'):tr('Sin resultados.')));
   }

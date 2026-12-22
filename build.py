@@ -25,7 +25,7 @@ if mk:
 if os.path.exists('data/strokes.json'):
     st='Object.assign(STROKES,'+open('data/strokes.json',encoding='utf-8').read()+');\n'
     open('strokes.js','w',encoding='utf-8').write(st); print('strokes.js',len(st.encode()),'bytes')
-app=''.join(open('src/'+f).read()+'\n' for f in ['app1.js','app2.js','app3.js','app4.js','app5.js','app6.js','app7.js','app8.js','app9b.js','app9c.js','app9d.js','app9e.js','app9f.js','app9.js'])
+app=''.join(open('src/'+f).read()+'\n' for f in ['app1.js','app2.js','app3.js','app4.js','app5.js','app6.js','app7.js','app8.js','app9b.js','app9c.js','app9d.js','app9e.js','app9f.js','app9g.js','app9.js'])
 out=open('src/template.html').read().replace('/*__DATA__*/',data).replace('/*__APP__*/',app)
 open('index.html','w').write(out)
 import re as _re

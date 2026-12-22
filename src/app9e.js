@@ -5,7 +5,7 @@ function loadMock(){
     if(MOCK_STATE===2) return res();
     MOCK_WAIT.push(res); if(MOCK_STATE===1) return; MOCK_STATE=1;
     const s=document.createElement('script'); s.src='mock.js';
-    s.onload=()=>{ MOCK_STATE=2; MOCK_WAIT.splice(0).forEach(f=>f()); };
+    s.onload=()=>{ MOCK_STATE=2; applyEdits(); MOCK_WAIT.splice(0).forEach(f=>f()); };
     s.onerror=()=>{ MOCK_STATE=0; MOCK_WAIT.splice(0).forEach(f=>f()); };
     document.head.append(s);
   });

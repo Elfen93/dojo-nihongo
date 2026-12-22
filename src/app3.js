@@ -246,7 +246,7 @@ function loadExt(){
     if(EXT_STATE===2) return res();
     EXT_WAIT.push(res); if(EXT_STATE===1) return; EXT_STATE=1;
     const s=document.createElement('script'); s.src='ext.js';
-    s.onload=()=>{ EXT_STATE=2; EXT_WAIT.splice(0).forEach(f=>f()); };
+    s.onload=()=>{ EXT_STATE=2; applyEdits(); EXT_WAIT.splice(0).forEach(f=>f()); };
     s.onerror=()=>{ EXT_STATE=0; EXT_WAIT.splice(0).forEach(f=>f()); };
     document.head.append(s);
   });
@@ -297,7 +297,7 @@ function richJp(text){
 function grammarSheet(it, opts={}){
   const X=(typeof GRAM_EXT!=='undefined'&&GRAM_EXT[it.id])||{};
   const sec=(t,...kids)=>h('div',{class:'gs-sec'}, h('div',{class:'eyebrow'},t), ...kids);
-  const root=h('div',{class:'gs'});
+  const root=h('div',{class:'gs'}); setLive(root,keyOf(it),()=>root.replaceWith(grammarSheet(it,opts)));
   const plain=furiText;
   if (EXT_STATE!==2) loadExt().then(()=>{ if(EXT_STATE===2&&root.isConnected) root.replaceWith(grammarSheet(it,opts)); });
   root.append(h('div',{class:'gs-head'}, h('div',{class:'gs-title'},...plain(it.t)), it.s?h('div',{class:'gs-formula'},...plain(it.s)):null,
@@ -321,7 +321,7 @@ function grammarSheet(it, opts={}){
   return root;
 }
 function itemDetails(it, p){
-  const dl=h('dl');
+  const dl=h('dl'); setLive(dl,keyOf(it),()=>dl.replaceWith(itemDetails(it,p)));
   const add=(t,d)=>dl.append(h('dt',{},t),h('dd',{},d));
   if (it.kind==='k'){
     add('Significado', it.m.join(', ')); add('On', h('span',{class:'jp'},(it.on||[]).join('・')||'—')); add('Kun', h('span',{class:'jp'},(it.kun||[]).join('・')||'—'));
@@ -355,7 +355,7 @@ function feedbackPanel(c){
     S.items[k]={...old,s:9,due:Infinity,lrn:old.lrn||now(),ls:now()}; s.queue=s.queue.filter(q=>q.k!==k);
     if (r.left.size){ r.left.clear(); s.done++; s.correct++; if(s.mode==='lesson') bump(r.it.kind==='g'?'lg':'l'); else if(s.mode==='review'){ bump('r'); bump('rc'); } }
     s.undo=null; save(); if(s.mode==='review') markClearedIfEmpty(); toast('Quemado: no volverá a salir'); nextCard(); };
-  fb.append(h('div',{class:'row',style:'margin-top:8px;justify-content:center'}, h('button',{class:'btn sm ghost',onclick:undoLast},'Deshacer'), reportBtn(c.k,it.kind==='k'?it.k:it.kind==='v'?it.w:it.t), !ok?h('button',{class:'btn sm ghost',onclick:(c.f==='km'||c.f==='vm')?()=>{ const t=(c.answer||'').trim().toLowerCase(); if(!t) return; addAlt(c.k+'#m',t).then(shared=>toast(shared?'Añadido al glosario común':'Anotado: esa respuesta también vale')); markAsCorrect(); }:c.f==='vp'?()=>{ const t=normKana(toKana(c.answer||'',true)); if(!t) return; const k=c.k; addAlt(k,t).then(shared=>{ if(shared) toast('Añadido al glosario común'); }); undoLast(); if(SESSION&&SESSION.cur){ SESSION.cur.syn={w:t,r:t,custom:true}; renderStudy(); } }:markAsCorrect},c.f==='vp'?'Mi palabra también era válida (sin penalizar)':(c.f==='km'||c.f==='vm')?'Mi respuesta también era válida':'Era una errata, estaba bien'):null, ok?h('button',{class:'btn sm ghost',onclick:burn},'Ya lo domino, quemar'):null));
+  fb.append(h('div',{class:'row',style:'margin-top:8px;justify-content:center'}, h('button',{class:'btn sm ghost',onclick:undoLast},'Deshacer'), reportBtn(c.k,it.kind==='k'?it.k:it.kind==='v'?it.w:it.t), editBtn(c.k), !ok?h('button',{class:'btn sm ghost',onclick:(c.f==='km'||c.f==='vm')?()=>{ const t=(c.answer||'').trim().toLowerCase(); if(!t) return; addAlt(c.k+'#m',t).then(shared=>toast(shared?'Añadido al glosario común':'Anotado: esa respuesta también vale')); markAsCorrect(); }:c.f==='vp'?()=>{ const t=normKana(toKana(c.answer||'',true)); if(!t) return; const k=c.k; addAlt(k,t).then(shared=>{ if(shared) toast('Añadido al glosario común'); }); undoLast(); if(SESSION&&SESSION.cur){ SESSION.cur.syn={w:t,r:t,custom:true}; renderStudy(); } }:markAsCorrect},c.f==='vp'?'Mi palabra también era válida (sin penalizar)':(c.f==='km'||c.f==='vm')?'Mi respuesta también era válida':'Era una errata, estaba bien'):null, ok?h('button',{class:'btn sm ghost',onclick:burn},'Ya lo domino, quemar'):null));
   const sess=SESSION; const handler=e=>{ if(e.key==='Enter' && SESSION===sess && sess.cur===c && sess.phase==='feedback'){ e.preventDefault(); nextCard(); } };
   if (SESSION.enterHandler) document.removeEventListener('keydown',SESSION.enterHandler);
   SESSION.enterHandler=handler; document.addEventListener('keydown',handler); setTimeout(()=>next.focus(),0);

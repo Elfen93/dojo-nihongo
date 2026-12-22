@@ -18,6 +18,10 @@ const REV_TR={
  'Neutro':'普通','Formal':'丁寧・改まった','Informal':'くだけた','Coloquial':'口語','Escrito':'書き言葉','Honorífico':'尊敬','Humilde':'謙譲','Neutro / formal':'普通／丁寧','Informal / coloquial':'くだけた／口語',
  'Versión de la app: ':'アプリのバージョン：','No se pudo guardar la revisión':'確認済みを保存できませんでした','Ya avisado':'報告済み','Avisado':'報告済み','Corregido':'修正済み','Pendiente de revisar':'対応待ち','Sin cambios':'変更なし','Ya avisaste de este contenido:':'この項目はすでに報告されています：','Respuesta: ':'対応：','Puedes enviar otro aviso si es algo distinto.':'別の問題であれば、もう一度報告できます。','Mis avisos':'私の報告','pendientes':'対応待ち','corregidos':'修正済み','sin cambios':'変更なし','Con kanji (se aprende más adelante): ':'漢字表記（後のレベルで学習）：','Todavía no has enviado avisos.':'まだ報告はありません。',
  'Abrir la revisión por niveles':'レベル別の校閲を開く','Copiar informe':'報告をコピー','Actualizar':'更新','Aviso':'報告',
+ 'Editar':'編集','Editado':'編集済み','Guardar':'保存','Palabra':'単語','Lectura':'読み','Significado':'意味','Con kanji':'漢字表記','Ejemplo':'例文','Traducción':'訳','Mnemotecnia':'覚え方','On':'音読み','Kun':'訓読み','Punto':'文法項目','Estructura':'接続','Explicación breve':'短い説明','Más ejemplos':'その他の例文','Comparación':'比較','Frase':'文','Título':'題名','Subtítulo':'副題','Pregunta':'質問','Antes':'前の部分','Después':'後の部分','Parte':'部分','Opciones':'選択肢','Pista':'ヒント','Furigana':'ふりがな',
+ 'Uno por línea':'1行に1つ','Marca la respuesta correcta':'正解を選んでください','Formato: [palabra|lectura|significado]. Conserva los corchetes y las barras.':'形式：[単語|読み|意味]。カッコと縦線は残してください。','Revisa los corchetes: [palabra|lectura|significado]':'カッコを確認してください：[単語|読み|意味]','Entre [ ] va la respuesta; con | se separan las alternativas.':'[ ] の中が答えです。別の答えは | で区切ります。','La respuesta debe ir entre [ ]':'答えを [ ] の中に入れてください',
+ 'No puede quedar vacío':'空欄にはできません','Hay opciones repetidas':'同じ選択肢があります','La lectura debe ir en kana':'読みはかなで入力してください','Falta la lectura de algún kanji':'読みが空欄の漢字があります','Sin conexión':'接続がありません','No se pudo guardar':'保存できませんでした','No se pudo leer':'読み込めませんでした','Guardado: ya se ve en todos los dispositivos':'保存しました。すべての端末に反映されます','Sin cambios':'変更なし',
+ 'Marcar sus avisos como corregidos':'この項目の報告を修正済みにする','¿Salir sin guardar?':'保存せずに閉じますか？','Seguir editando':'編集を続ける','Salir':'閉じる','Historial de cambios':'変更履歴','Todavía no hay cambios.':'まだ変更はありません。','Volver al texto anterior':'元に戻す','Restaurado':'元に戻しました',
 };
 function revLang(){ try{ const v=localStorage.getItem('dojo.revLang'); if(v) return v; }catch(e){} return (CAN_REVIEW&&!IS_ADMIN)?'ja':'es'; }
 function setRevLang(l){ try{ localStorage.setItem('dojo.revLang',l); }catch(e){} }
@@ -29,7 +33,7 @@ let REPORTS=[]; try{ REPORTS=JSON.parse(localStorage.getItem('dojo.myreports')||
 const saveReportsLocal=()=>{ try{ localStorage.setItem('dojo.myreports',JSON.stringify(REPORTS)); }catch(e){} };
 const reportsOf=key=>REPORTS.filter(r=>r.key===key);
 // Supabase devuelve como mucho 1000 filas por consulta: se piden por páginas
-async function fetchAllRows(table,cols,order){ const out=[]; for(let from=0;;from+=1000){ let q=sb.from(table).select(cols).range(from,from+999); if(order) q=q.order(order); const r=await q; if(r.error) throw r.error; out.push(...(r.data||[])); if(!r.data||r.data.length<1000) break; } return out; }
+async function fetchAllRows(table,cols,order){ const out=[]; for(let from=0;;from+=1000){ let q=sb.from(table).select(cols).range(from,from+999); for(const o of [].concat(order||[])) q=q.order(o); const r=await q; if(r.error) throw r.error; out.push(...(r.data||[])); if(!r.data||r.data.length<1000) break; } return out; }
 async function pullReports(){ if(!sb||!USER) return; try{ REPORTS=await fetchAllRows('content_reports','id,key,label,comment,suggestion,status,note,created_at,reporter','id'); saveReportsLocal(); }catch(e){} }
 const statusLabel=st=>st==='fixed'?tr('Corregido'):st==='ok'?tr('Sin cambios'):tr('Pendiente de revisar');
 function reportItemView(r){ return h('div',{class:'stack',style:'gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'}, h('div',{class:'row between small'}, h('span',{class:'jp',style:'font-weight:600'},r.label||r.key), h('span',{class:'badge '+(r.status==='open'?'warnish':'soft')},statusLabel(r.status))), h('div',{class:'small jp',style:'white-space:pre-wrap'},r.comment), r.note?h('div',{class:'small',style:'white-space:pre-wrap'},h('b',{},tr('Respuesta: ')),r.note):null); }
@@ -49,7 +53,7 @@ async function flushReports(){
 async function pullReviewed(){
   if(!sb||!USER) return;
   try{ const r=await sb.rpc('is_reviewer'); CAN_REVIEW=!r.error&&!!r.data; }catch(e){ CAN_REVIEW=false; }
-  try{ const rows=await fetchAllRows('content_reviewed','key'); REVIEWED={}; for(const x of rows) REVIEWED[x.key]=1; saveReviewedLocal(); }catch(e){}
+  try{ const rows=await fetchAllRows('content_reviewed','key','key'); REVIEWED={}; for(const x of rows) REVIEWED[x.key]=1; saveReviewedLocal(); }catch(e){}
   await flushReports(); pullReports();
 }
 async function setReviewed(key,on){
@@ -83,7 +87,7 @@ const reviewInline=(key,label)=>reviewRow(key,label,true);
 function reviewRow(key,label,inline,onChange){
   const row=h('div',{class:'row small',style:'justify-content:center;align-items:center'+(inline?'':';margin-top:8px')});
   const draw=()=>{ row.innerHTML=''; if(REVIEWED[key]) row.append(h('span',{class:'badge soft',title:'Revisado por una persona nativa'},tr('Revisado ✓')));
-    row.append(reportBtn(key,label));
+    row.append(editBtn(key),reportBtn(key,label));
     if(CAN_REVIEW) row.append(h('button',{class:'btn sm ghost',onclick:async e=>{ const b=e.currentTarget; if(b.disabled) return; b.disabled=true; await setReviewed(key,!REVIEWED[key]); draw(); if(onChange) onChange(); }},REVIEWED[key]?tr('Quitar revisado'):tr('Marcar revisado'))); };
   draw(); return row;
 }
@@ -93,7 +97,7 @@ function itemSnapshot(key){
     const body=q.lines?q.lines.map(l=>l.s+'：'+l.j).join('\n')+(q.q?'\n'+q.q:''):[q.s,q.w&&'「'+q.w+'」',q.j,q.p,q.parts&&((q.pre||'')+q.parts.join(' / ')+(q.post||''))].filter(Boolean).join('\n');
     const qs=Array.isArray(q.q)?q.q.map(x=>x.q+'\n'+opt(x.o,x.a)).join('\n'):(q.o?opt(q.o,q.a):'');
     return `[${q.lv} · ${q.t}] ${body}\n${qs}\n  explicación: ${q.why||''}`; }
-  if (key.startsWith('x|')){ const x=(typeof EXAM_SENTS!=='undefined'?EXAM_SENTS:[]).find(e=>'x|'+e.j===key); return x?`Frase de examen: ${x.j} = ${x.es||''}`:key.slice(2); }
+  if (key.startsWith('x|')){ const x=X_IDX.get(key); return x?`Frase de examen: ${x.j} = ${x.es||''}`:key.slice(2); }
   const it=ITEMS.get(key); if(!it){ const rd=key.startsWith('r|')?READINGS.find(r=>r.id===key.slice(2)):null; return rd?`Lectura «${rd.title}»`:''; }
   if(it.kind==='g') return `${it.t} | ${it.s||''}\n  explicación: ${it.e||''}\n`+(it.ex||[]).map(x=>'  ej: '+x.j+' = '+x.s).join('\n');
   if(it.kind==='v') return `${it.w}（${it.r}）= ${it.m.join('; ')}\n  ej: ${it.ex||''} = ${it.es||''}`;
@@ -111,7 +115,7 @@ function reviewCard(){
       list.append(h('div',{class:'item',style:'flex-direction:column;align-items:stretch;gap:6px'},
         h('div',{class:'row between'}, it?h('button',{class:'pill jp',onclick:()=>itemSheet(it)},r.label||r.key):h('b',{class:'jp'},r.label||r.key), h('span',{class:'small muted'},(r.reporter_email||'')+' · '+fmtDate(new Date(r.created_at).getTime()))),
         h('div',{},r.comment), r.suggestion?h('div',{class:'small'},tr('Propuesta: '),h('b',{},r.suggestion)):null,
-        h('div',{class:'row'}, note, h('button',{class:'btn sm',onclick:()=>set('fixed')},tr('Corregido')), h('button',{class:'btn sm ghost',onclick:()=>set('ok')},tr('Está bien')))));
+        h('div',{class:'row'}, note, h('button',{class:'btn sm',onclick:()=>set('fixed')},tr('Corregido')), h('button',{class:'btn sm ghost',onclick:()=>set('ok')},tr('Está bien')), editBtn(r.key))));
     });
   };
   const load=async()=>{ try{ await loadMock(); }catch(e){} try{ const r=await sb.from('content_reports').select('*').eq('status','open').order('created_at'); if(r.error) throw r.error; rows=r.data||[]; draw(); }catch(e){ list.innerHTML=''; list.append(h('div',{class:'small muted'},'No se pudo leer: '+e.message+'. ¿Has ejecutado schema5.sql?')); } };
