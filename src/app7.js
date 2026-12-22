@@ -127,7 +127,7 @@ function renderEscucha(){
   if (!P.id){
     el.append(h('div',{class:'topline'}, h('button',{class:'btn sm ghost',onclick:()=>{ PRACT={mode:null}; renderPractica(); }},'← Práctica'), h('h1',{},'Comprensión auditiva')));
     const list=h('div',{class:'list'});
-    allReadings().filter(r=>(r.lv||1)<=S.level).forEach(r=>{ const done=(S.listen||{})[r.id]; list.append(h('button',{class:'item'+(done?' done':''),onclick:()=>{ P.id=r.id; P.answers={}; renderEscucha(); }}, h('div',{style:'flex:1;min-width:0'}, h('div',{class:'t jp'},r.title), h('div',{class:'small muted'},r.sub+' · nivel '+r.lv)), done?h('span',{class:'badge ok'},done.score+'%'):h('span',{class:'badge soft'},'Nuevo'))); });
+    allReadings().filter(r=>canEdit()||(r.lv||1)<=S.level).forEach(r=>{ const done=(S.listen||{})[r.id]; list.append(h('button',{class:'item'+(done?' done':''),onclick:()=>{ P.id=r.id; P.answers={}; renderEscucha(); }}, h('div',{style:'flex:1;min-width:0'}, h('div',{class:'t jp'},r.title), h('div',{class:'small muted'},r.sub+' · nivel '+r.lv)), done?h('span',{class:'badge ok'},done.score+'%'):h('span',{class:'badge soft'},'Nuevo'))); });
     el.append(list); return;
   }
   const r=allReadings().find(x=>x.id===P.id); const sents=readingSentences(r);

@@ -1,6 +1,8 @@
 // ===================== Vista de revisión (solo para revisores y administración) =====================
 const REV_CATS=[['g','Gramática'],['v','Vocabulario'],['k','Kanji'],['r','Lecturas'],['x','Frases de examen'],['m','Simulacros']];
-let REV={cat:'g',tier:'N5',pending:true,q:'',shown:40};
+let REV={cat:'g',tier:'N5',lv:0,pending:true,q:'',shown:40};
+// Abre la revisión en un nivel concreto, con todo su contenido a la vista
+function openRevLevel(lv){ REV={...REV,tier:tierOf(lv).n,lv,pending:false,q:'',shown:40}; go('revision'); }
 const plainJp=t=>String(t||'').replace(/\[([^\]|]*)\|[^\]|]*\|[^\]]*\]/g,'$1').replace(/\[([^\]|]+)\|[^\]]*\]/g,'$1');
 function revRows(cat){
   const tier=lv=>tierOf(lv||1).n;
@@ -54,23 +56,28 @@ function renderRevision(){
     return wrap;
   };
   const catSel=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'}, REV_CATS.map(([c,l])=>h('button',{class:'btn sm'+(REV.cat===c?' primary':' ghost'),onclick:()=>{ REV.cat=c; REV.shown=40; draw(); }},tr(l))));
-  const tierSel=h('select',{onchange:e=>{ REV.tier=e.target.value; REV.shown=40; drawList(); }}, ['Todos',...TIERS.map(t=>t.n)].map(t=>h('option',{value:t,selected:t===REV.tier},t==='Todos'?tr('Todos'):t)));
+  // todos los niveles están abiertos para quien revisa: primero N5–N2 y, si se quiere, un nivel suelto
+  const tierNames=['Todos',...TIERS.filter(t=>t.from<=53).map(t=>t.n)]; const tierRow=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'});
+  const lvSel=h('select',{'aria-label':tr('Nivel'),onchange:e=>{ REV.lv=+e.target.value; REV.shown=40; drawList(); }});
+  const drawTiers=()=>{ tierRow.innerHTML=''; tierNames.forEach(t=>tierRow.append(h('button',{class:'btn sm'+(REV.tier===t?' primary':' ghost'),onclick:()=>{ REV.tier=t; REV.lv=0; REV.shown=40; drawTiers(); drawList(); }},t==='Todos'?tr('Todos'):t)));
+    const T=tierByName(REV.tier); lvSel.innerHTML=''; lvSel.hidden=!T; if(T){ lvSel.append(h('option',{value:0},tr('Todos los niveles'))); for(let l=T.from;l<=T.to;l++) lvSel.append(h('option',{value:l,selected:l===REV.lv},tr('Nivel')+' '+l)); } };
+  drawTiers();
   const pend=h('label',{class:'row small',style:'align-items:center;gap:6px'}, h('input',{type:'checkbox',checked:REV.pending,onchange:e=>{ REV.pending=e.target.checked; REV.shown=40; drawList(); }}),tr('Solo pendientes'));
   const q=h('input',{type:'search',placeholder:tr('Buscar…'),value:REV.q,style:'flex:1;min-width:120px',oninput:e=>{ REV.q=e.target.value; REV.shown=40; drawList(); }});
   const counter=h('div',{class:'small muted'});
-  head.append(h('div',{class:'row small muted',style:'align-items:center;gap:8px'}, tr('Versión de la app: ')+APP_BUILD, h('button',{class:'btn sm ghost',onclick:updateApp},tr('Actualizar'))), myReportsPanel(),h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, h('div',{class:'row',style:'gap:10px;align-items:center'},tierSel,pend,q), counter);
+  head.append(h('div',{class:'row small muted',style:'align-items:center;gap:8px'}, tr('Versión de la app: ')+APP_BUILD, h('button',{class:'btn sm ghost',onclick:updateApp},tr('Actualizar'))), myReportsPanel(),h('details',{class:'gs-more'},h('summary',{},tr('Progreso de la revisión')),summary()), catSel, tierRow, h('div',{class:'row',style:'gap:10px;align-items:center'},lvSel,pend,q), counter);
   let rows=[];
   function drawList(){
     const norm=s=>String(s||'').toLowerCase(); const qq=norm(REV.q);
-    const vis=rows.filter(r=>(REV.tier==='Todos'||r.tier===REV.tier)&&(!REV.pending||!REVIEWED[r.key])&&(!qq||norm(r.label).includes(qq)||norm(r.sub).includes(qq)));
-    const all=rows.filter(r=>REV.tier==='Todos'||r.tier===REV.tier); const done=all.filter(r=>REVIEWED[r.key]).length;
+    const inLv=r=>(REV.tier==='Todos'||r.tier===REV.tier)&&(!REV.lv||REV.cat==='m'||r.lv===REV.lv); const vis=rows.filter(r=>inLv(r)&&(!REV.pending||!REVIEWED[r.key])&&(!qq||norm(r.label).includes(qq)||norm(r.sub).includes(qq)));
+    const all=rows.filter(inLv); const done=all.filter(r=>REVIEWED[r.key]).length;
     counter.textContent=tr('{done} de {total} revisados en este filtro · mostrando {shown} de {vis}',{done,total:all.length,shown:Math.min(REV.shown,vis.length),vis:vis.length});
     list.innerHTML=''; more.innerHTML='';
     const card=r=>{
       const badge=h('span',{class:'badge '+(REVIEWED[r.key]?'ok':'soft')},REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'));
       const onChange=()=>{ badge.className='badge '+(REVIEWED[r.key]?'ok':'soft'); badge.textContent=REVIEWED[r.key]?tr('Revisado ✓'):tr('Pendiente'); };
       const rep=reportsOf(r.key); const repB=rep.length?h('span',{class:'badge '+(rep.some(x=>x.status==='open')?'warnish':'soft'),title:tr('Ya avisado')},rep.some(x=>x.status==='open')?tr('Avisado'):statusLabel(rep[rep.length-1].status)):null;
-      const det=h('details',{class:'sec'}, h('summary',{style:'gap:8px'}, h('span',{class:'jp',style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'},r.label), repB, badge));
+      const det=h('details',{class:'sec'}, h('summary',{style:'gap:8px'}, h('span',{class:'jp',style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'},r.label), repB, badge, canEditKey(r.key)?h('button',{class:'btn sm ed-open',onclick:e=>{ e.preventDefault(); e.stopPropagation(); openEditor(r.key); }},tr('Editar')):null));
       let built=false; det.addEventListener('toggle',()=>{ if(det.open&&!built){ built=true; det.append(revBody(r,onChange)); } });
       // tras editar, se vuelve a pintar la ficha con el texto nuevo
       return setLive(det,r.key,()=>{ rows=revRows(REV.cat); const n=card(rows.find(x=>x.key===r.key)||r); n.open=det.open; det.replaceWith(n); });
