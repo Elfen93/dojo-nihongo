@@ -27,7 +27,7 @@ const SHOT=process.env.SHOT||'/tmp';
   await p.evaluate(k=>{ setRevLang('es'); REPORTS[0].key='g|'+k; DB.content_reports[0].key='g|'+k; VIEW='revision'; REV.pending=false; REV.q=ITEMS.get('g|'+k).t; document.querySelector('#main').innerHTML=''; renderRevision(); },gk); await p.waitForTimeout(300);
   await p.locator('details[data-live="g|'+gk+'"] > summary').click(); await p.waitForTimeout(200);
   await p.locator('details[data-live="g|'+gk+'"] button:has-text("Editar")').first().click(); await p.waitForTimeout(400);
-  await p.screenshot({path:SHOT+'/ed1.png',scale:'device'});
+  ok('furigana encima del kanji',await p.evaluate(()=>{ const i=document.querySelector('.ed-tok input[aria-label="開"]'), k=i.nextSibling; return i.getBoundingClientRect().bottom<=k.getBoundingClientRect().top+4&&i.closest('.ed-line').textContent.includes('窓が開いている'); })); await p.locator('.ed-tok input[aria-label="開"]').first().evaluate(e=>e.scrollIntoView({block:'center'})); await p.screenshot({path:SHOT+'/ed1.png'});
   await p.locator('.ed-tok input[aria-label="開"]').first().fill('ひら');
   let r=await save(); const st1=await p.evaluate(k=>({f:FURI['窓が開いている'],rep:DB.content_reports[0].status,rev:!!REVIEWED['g|'+k],rows:DB.content_edits.length,shown:[...document.querySelectorAll('.gs-about ruby')].map(x=>x.textContent).includes('開ひら')}),gk);
   ok('furigana',r==='cerrado'&&st1.f==='窓|まど;開|ひら'&&st1.rep==='fixed'&&st1.rev&&st1.rows===1&&st1.shown,{r,st1});
@@ -51,6 +51,7 @@ const SHOT=process.env.SHOT||'/tmp';
   const st5=await p.evaluate(k=>({k:EXAM_KANA['今日は家にいました。'],row:revRows('x').find(x=>x.key===k).label}),xk); ok('frase de examen',st5.k==='きょうはいえにいました。'&&st5.row==='今日は家にいました。',{r,st5});
   // 6) simulacro: respuesta correcta; lectura con corchetes rotos; error de red conserva el formulario
   const qk='q|mk-n4-c1-1'; await p.evaluate(k=>openEditor(k),qk); await p.waitForTimeout(300); await p.locator('.ed-box input[type=radio]').nth(2).check(); await p.evaluate(()=>{FAIL=1}); r=await save(); ok('error al guardar',/fallo/.test(r),r); await p.evaluate(()=>{FAIL=0}); r=await save(); ok('simulacro',await p.evaluate(()=>MOCK_Q.find(q=>q.id==='mk-n4-c1-1').a===2),r);
+  await p.evaluate(()=>openEditor('r|r4')); await p.waitForTimeout(300); await p.screenshot({path:SHOT+'/ed5.png'}); await p.locator('.ed-tok input[aria-label="日本"]').first().fill('にっぽん'); r=await save(); ok('furigana de lectura',await p.evaluate(()=>READINGS.find(x=>x.id==='r4').t.startsWith('[日本|にっぽん|Japón]の[電車|')),r);
   await p.evaluate(()=>openEditor('r|r4')); await p.waitForTimeout(300); const rt=field('Texto').locator('textarea'); await rt.fill((await rt.inputValue()).replace(']','')); r=await save(); ok('corchetes lectura',/corchetes/.test(r),r);
   await p.locator('.ed-foot button:has-text("Cancelar")').click(); ok('pregunta al salir',await p.locator('text=¿Salir sin guardar?').isVisible()); await p.locator('.ed-foot button:text-is("Salir")').click();
   // niveles superiores abiertos para quien revisa, con «Editar» a la vista sin desplegar

@@ -108,16 +108,35 @@ function textTokens(text,off=0){
 }
 // Texto japonés de un campo: la frase entera y los trozos que la app muestra por separado
 function jpParts(text,cloze){ if(!cloze) return {full:text,bits:[{t:text,o:0}]}; const c=parseCloze(text), mid=c.answers[0]||''; return {full:c.pre+mid+c.post,mid:{t:mid,o:c.pre.length},bits:[{t:c.pre,o:0},{t:mid,o:c.pre.length},{t:c.post,o:c.pre.length+mid.length}]}; }
-const edW=v=>'width:'+(Math.max(2,v.length)+1.2)+'em';
+const edW=v=>'width:'+(Math.max(1.4,v.length)+.7)+'em';
+// La frase tal como se ve en la app, con cada lectura encima de su kanji y editable ahí mismo
+function furiLine(text,toks,onEdit){
+  const line=h('div',{class:'ed-line',lang:'ja'}); let c=0;
+  for(const t of toks){ if(t.i<c) continue; if(t.i>c) line.append(text.slice(c,t.i));
+    const inp=h('input',{type:'text',lang:'ja',value:t.rd,'aria-label':t.sf,autocapitalize:'off',autocomplete:'off',spellcheck:'false',style:edW(t.rd),class:t.rd?null:'bad',oninput:e=>{ const v=e.target.value.trim(); inp.style.cssText=edW(v); inp.classList.toggle('bad',!v); onEdit(t,v); }});
+    line.append(h('label',{class:'ed-tok'},inp,h('span',{class:'jp'},t.sf))); c=t.i+t.sf.length; }
+  if(c<text.length) line.append(text.slice(c)); return line;
+}
+const furiBox=()=>h('div',{class:'ed-furi'});
+const furiHint=()=>h('div',{class:'small muted'},tr('Toca la lectura encima del kanji para corregirla'));
+// Lecturas: el furigana va dentro del propio texto, [palabra|lectura|significado]
+function readingFuriPanel(ta){
+  const wrap=furiBox(); let segs=[];
+  const draw=()=>{ segs=[]; const toks=[]; let last=0, text=''; const v=ta.value;
+    for(const m of v.matchAll(/\[([^\[\]|]+)\|([^\[\]|]+)\|([^\[\]|]*)\]/g)){ const pre=v.slice(last,m.index); segs.push(pre); text+=pre; const t={i:text.length,sf:m[1],rd:m[2],gl:m[3],mod:false}; segs.push(t); if([...m[1]].some(c=>KJ_CH.test(c))) toks.push(t); text+=m[1]; last=m.index+m[0].length; }
+    segs.push(v.slice(last)); text+=v.slice(last);
+    wrap.innerHTML=''; wrap.hidden=!toks.length; wrap.append(furiHint(),furiLine(text,toks,(t,x)=>{ t.rd=x; t.mod=true; ta.value=segs.map(s=>typeof s==='string'?s:'['+s.sf+'|'+s.rd+'|'+s.gl+']').join(''); })); };
+  draw(); ta.addEventListener('input',draw);
+  return {el:wrap,wrong:()=>segs.find(s=>s.mod&&!/^[ぁ-ゖァ-ヺー・]+$/.test(s.rd))};
+}
 function furiPanel(ta,cloze){
-  const orig=ta.value, mods=new Map(); let toks=[]; const wrap=h('div',{class:'ed-furi'});
+  const orig=ta.value, mods=new Map(); let toks=[]; const wrap=furiBox();
   const draw=()=>{
     const P=jpParts(ta.value,cloze), seen={}; toks=P.bits.flatMap(b=>textTokens(b.t,b.o));
     wrap.innerHTML=''; wrap.hidden=!toks.length;
-    for(const t of toks){ const n=seen[t.sf]=(seen[t.sf]||0)+1, id=t.sf+'#'+n; t.mod=mods.has(id)&&mods.get(id)!==t.rd; if(mods.has(id)) t.rd=mods.get(id);
-      const inp=h('input',{type:'text',lang:'ja',value:t.rd,'aria-label':t.sf,autocapitalize:'off',autocomplete:'off',style:edW(t.rd),oninput:e=>{ inp.style.cssText=edW(e.target.value); mods.set(id,e.target.value.trim()); t.rd=e.target.value.trim(); t.mod=true; inp.classList.toggle('bad',!t.rd); }});
-      if(!t.rd) inp.classList.add('bad');
-      wrap.append(h('label',{class:'ed-tok'},inp,h('span',{class:'jp'},t.sf))); }
+    for(const t of toks){ const n=seen[t.sf]=(seen[t.sf]||0)+1, id=t.id=t.sf+'#'+n; t.mod=mods.has(id)&&mods.get(id)!==t.rd; if(mods.has(id)) t.rd=mods.get(id);
+    }
+    wrap.append(furiHint(),furiLine(P.full,toks,(t,v)=>{ mods.set(t.id,v); t.rd=v; t.mod=true; }));
   };
   draw(); ta.addEventListener('input',draw);
   const api={el:wrap, changed:()=>ta.value.trim()!==orig.trim(), modded:()=>toks.some(t=>t.mod), toks:()=>toks,
@@ -138,7 +157,7 @@ function furiPanel(ta,cloze){
 function editFields(key){
   const o=editRoots(key)[0], F=[]; const has=(p,l,t)=>{ if(o[p]!=null) F.push([p,l,t]); };
   const each=(root,p,pre,l,t)=>(root[p]||[]).forEach((x,i)=>F.push([pre+p+'.'+i,tr(l)+' '+(i+1),t]));
-  if(key[0]==='v') F.push(['w','Palabra','str'],['r','Lectura','str'],['m','Significado','list'],['kj','Con kanji','str'],['ex','Ejemplo','jp'],['es','Traducción','text']);
+  if(key[0]==='v') F.push(['w','Palabra','str'],['r','Lectura','str'],['m','Significado','list'],['kj','Con kanji','furi'],['ex','Ejemplo','jp'],['es','Traducción','text']);
   else if(key[0]==='k') F.push(['m','Significado','list'],['on','On','list'],['kun','Kun','list'],['mn','Mnemotecnia','text']);
   else if(key[0]==='g'){ const X=GRAM_EXT[o.id]||{}; F.push(['t','Punto','furi'],['s','Estructura','furi']); if((X.about||[]).length) each(X,'about','X.','Cómo se usa','furi'); F.push(['e','Explicación breve','furi']); if(X.ojo!=null) F.push(['X.ojo','Ojo','furi']); each(o,'ex','','Ejemplo','cloze'); each(X,'m','X.','Más ejemplos','pair'); each(X,'r','X.','Comparación','rel'); }
   else if(key[0]==='x') F.push(['j','Frase','jp'],['es','Traducción','text']);
@@ -166,18 +185,18 @@ function editWidget(key,path,label,type){
     return {el:box,get:()=>{ const v=inp.value.trim(); if(!v&&!opt) throw new EditError(tr('No puede quedar vacío'),inp); if(path==='r'&&!/^[ぁ-ゖァ-ヺー・〜～、 ]+$/.test(v)&&v!==cur) throw new EditError(tr('La lectura debe ir en kana'),inp); return !v&&cur==null?[]:out(v); }}; }
   if(type==='options'){ const o=editRoots(key)[0], ed=optionsEditor(o.o,o.a); box.append(ed.el); return {el:box,get:()=>{ const v=ed.get(); return [...out(v.o),...(v.a!==o.a?[{key,path:'a',value:v.a}]:[])]; }}; }
   if(type==='question'){ const q=edArea(cur.q,true), ed=optionsEditor(cur.o,cur.a), w=cur.why!=null?edArea(cur.why):null; if(cur.q!=null) box.append(q); box.append(ed.el); if(w) box.append(sub('Explicación (en español)'),w); return {el:box,get:()=>{ const v={...cur,...ed.get()}; if(cur.q!=null) v.q=need(q); if(w) v.why=w.value.trim(); return out(v); }}; }
-  if(type==='reading'){ const ta=edArea(cur,true); box.append(h('div',{class:'small muted'},tr('Formato: [palabra|lectura|significado]. Conserva los corchetes y las barras.')),ta); return {el:box,get:()=>{ const v=need(ta); if(v!==cur&&/[\[\]|]/.test(v.replace(/\[[^\[\]|]+\|[^\[\]|]+\|[^\[\]|]*\]/g,''))) throw new EditError(tr('Revisa los corchetes: [palabra|lectura|significado]'),ta); return out(v); }}; }
+  if(type==='reading'){ const ta=edArea(cur,true), f=readingFuriPanel(ta); box.append(f.el,h('div',{class:'small muted'},tr('Formato: [palabra|lectura|significado]. Conserva los corchetes y las barras.')),ta); return {el:box,get:()=>{ const w=f.wrong(); if(w) throw new EditError(tr('La lectura debe ir en kana')+': '+w.sf,ta); const v=need(ta); if(v!==cur&&/[\[\]|]/.test(v.replace(/\[[^\[\]|]+\|[^\[\]|]+\|[^\[\]|]*\]/g,''))) throw new EditError(tr('Revisa los corchetes: [palabra|lectura|significado]'),ta); return out(v); }}; }
   if(type==='text'){ const ta=edArea(cur,jp); box.append(ta); return {el:box,get:()=>{ const v=cur?need(ta):ta.value.trim(); return !v&&cur==null?[]:out(v); }}; }
-  if(type==='rel'){ const ta=edArea(cur.d), f=furi(ta); box.append(h('div',{class:'small jp'},cur.t),ta,f.el); return {el:box,get:()=>{ f.check(); return [...out({...cur,d:need(ta)}),...f.writes()]; }}; }
-  if(type==='furi'||type==='jp'){ const ta=edArea(cur,type==='jp'||key[0]!=='g'), f=furi(ta); box.append(ta,f.el);
-    return {el:box,get:()=>{ f.check(type==='jp'); const v=cur?need(ta):ta.value.trim(); const ch=!v&&cur==null?[]:[...out(v),...f.writes()];
+  if(type==='rel'){ const ta=edArea(cur.d), f=furi(ta); box.append(h('div',{class:'small jp'},cur.t),f.el,ta); return {el:box,get:()=>{ f.check(); return [...out({...cur,d:need(ta)}),...f.writes()]; }}; }
+  if(type==='furi'||type==='jp'){ const ta=edArea(cur,type==='jp'||key[0]!=='g'), f=furi(ta); box.append(f.el,ta);
+    return {el:box,get:()=>{ f.check(type==='jp'); const v=cur&&path!=='kj'?need(ta):ta.value.trim(); const ch=!v&&cur==null?[]:[...out(v),...f.writes()];
       if(key[0]==='x'&&path==='j'&&(f.changed()||f.modded())) ch.push({key,path:'kana',value:{j:v,k:f.kana(ta.value.length-ta.value.trimStart().length,v)}});
       return ch; }}; }
   // frase + traducción (ejemplos de gramática y diálogos)
   const cloze=type==='cloze', ta=edArea(cur.j,true), f=furi(ta,cloze), es=type==='line'?null:edArea(cur.s), hint=cloze&&cur.h!=null?h('input',{type:'text',value:cur.h}):null;
+  if(type==='line') box.append(sub(cur.s)); box.append(f.el);
   if(cloze) box.append(h('div',{class:'small muted'},tr('Entre [ ] va la respuesta; con | se separan las alternativas.')));
-  if(type==='line') box.append(sub(cur.s));
-  box.append(ta,f.el); if(es) box.append(sub('Traducción'),es); if(hint) box.append(sub('Pista'),hint);
+  box.append(ta); if(es) box.append(sub('Traducción'),es); if(hint) box.append(sub('Pista'),hint);
   return {el:box,get:()=>{ f.check(true); const v={...cur,j:need(ta)}; if(es) v.s=need(es); if(hint) v.h=hint.value.trim();
     if(cloze){ if(v.j!==cur.j&&!/^[^\[\]|]*\[[^\[\]|]+(\|[^\[\]|]+)*\][^\[\]|]*$/.test(v.j)&&!/\].*\[/s.test(cur.j)) throw new EditError(tr('La respuesta debe ir entre [ ]'),ta);
       const P=jpParts(ta.value,true), was=jpParts(cur.j,true); const inMid=f.toks().some(t=>t.mod&&t.i>=P.mid.o&&t.i<P.mid.o+P.mid.t.length);
