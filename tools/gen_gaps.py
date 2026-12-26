@@ -39,8 +39,18 @@ MAN={
 SKIP={('desu',6)}
 SKIP_ID={'sasete-kudasai'}
 ALT={'ni-kuraberu':['に比べて','と比べて','にくらべて','とくらべて'],'to-iu-koto':['ということです','とのことです']}
+# huecos escritos a mano (tools/gaps_n4.txt): «nº respuesta|alternativas;palabra» debajo de «#id»
+HAND={}; cur=None
+for l in open('tools/gaps_n4.txt',encoding='utf-8').read().split('\n'):
+    if l.startswith('#'): cur=HAND.setdefault(l[1:].strip(),[])
+    elif l.strip():
+        i,r=l.split(' ',1); a,_,w=r.partition(';'); cur.append([int(i),a]+([w] if w else []))
 out={}
 for g in G:
+    if g['id'] in HAND:
+        for x in HAND[g['id']]:
+            if g['m'][x[0]]['j'].count(x[1].split('|')[0])!=1: print('NO ENCAJA',g['id'],x,g['m'][x[0]]['j'])
+        out[g['id']]=[x for x in HAND[g['id']] if g['m'][x[0]]['j'].count(x[1].split('|')[0])==1]; continue
     if g['id'] in SKIP_ID: continue
     r=[]
     for i,s in enumerate(g['m']):

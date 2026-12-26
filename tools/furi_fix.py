@@ -40,7 +40,7 @@ def fix(text,f):
         elif sf=='開' and rd=='ひら' and not re.search(r'を|花|つぼみ|蕾',text[:at]) and re.match(r'(い|き|く|け)',after) and not after.startswith('かれ'): rd='あ'  # 窓が開いている / (店が)開いている = あいている
         elif sf=='開' and rd=='あ' and after.startswith('かれ'): rd='ひら'  # 会が開かれる = ひらかれる
         elif at>=0 and all(c in DIG for c in sf) and sf[-1] in SOKU and re.match(r'[カキクケコサシスセソタチツテトパピプペポ]',after) and rd.endswith(DIG[sf[-1]]) and not after.startswith('ページ'): rd=rd[:-len(DIG[sf[-1]])]+SOKU[sf[-1]]
-        elif sf=='何' and rd=='なに' and after[:1] in ('と','で','の','か','だ','で','人','時','回','歳','階','曜','月','日','本','枚'): rd='なん' if after[:1]!='の' else rd
+        elif sf=='何' and rd=='なに' and not (after.startswith('か') and not after.startswith(('から','か月'))) and after[:1] in ('と','で','の','か','だ','で','人','時','回','歳','階','曜','月','日','本','枚'): rd='なん' if after[:1]!='の' else rd
         elif sf=='来' and rd in ('き','く') and re.match(r'(ない|なかっ|なく|られ|よう|させ)',after): rd='こ'
         elif sf in DIG and after.startswith('つ') and sf!='十': rd={'一':'ひと','二':'ふた','三':'みっ','四':'よっ','五':'いつ','六':'むっ','七':'なな','八':'やっ','九':'ここの'}[sf]
         elif len(sf)>=2 and sf!='十分' and sf[0] in DIG and sf[1] in '週回冊個杯匹本分階歳' and ctr(sf[0],sf[1]) and rd.startswith(DIG[sf[0]]):
@@ -51,6 +51,11 @@ def fix(text,f):
         elif sf=='十日' and rd!='とおか': rd='とおか'
         elif sf.endswith('曜日') and rd.endswith('ようひ'): rd=rd[:-1]+'び'
         elif sf=='中' and rd=='ちゅう' and text[:at].endswith(('一日','一年','世界')): rd='じゅう'
+        elif sf=='中' and rd=='ちゅう' and text[:at].endswith('日本'): rd='じゅう'  # 日本中の桜
+        elif sf=='何' and rd=='なん' and after.startswith('か') and not after.startswith(('から','か月')): rd='なに'  # 何か食べよう
+        elif sf=='弾' and rd=='はじ' and re.search(r'(ピアノ|ギター|バイオリン|曲)[がをも]?$',text[:at]): rd='ひ'
+        elif sf=='辛' and rd=='つら' and re.search(r'カレー|料理|スープ|辛い物|辛いのは苦手',text): rd='から'
+        elif sf=='降' and rd=='ふ' and text[:at].endswith('お'): rd='お'  # お降りください
         elif sf=='何' and rd=='なん' and after[:1] in ('を','が','も','に','へ'): rd='なに'
         elif sf=='降' and rd=='お' and after.startswith('り') and re.search(r'(雨|雪)',text[:at]): rd='ふ'
         elif len(sf)>1 and all(c in DIG for c in sf) and at>=0 and i+1<len(pairs) and after.startswith(pairs[i+1][0]) and pairs[i+1][0] in '歳冊回個杯匹本分階' and sf[-1] in SOKU and rd.endswith(DIG[sf[-1]]):
